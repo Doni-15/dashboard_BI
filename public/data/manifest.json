@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "period": "2025-01",
+  "grain": [
+    "Reporting_Airline",
+    "Route",
+    "DepartureTimeBlockOrder",
+    "DepartureTimeBlock"
+  ],
+  "sourceRows": 399974,
+  "runtimeRows": 20325,
+  "sourceCsvSha256": "b2b4be9dd49cf76fa2cb04eedb1922666bc41f2faabcc19fe3223878ac6f3a2d",
+  "sourceZipSha256": null,
+  "files": {
+    "dashboard_monthly.csv": {
+      "sha256": "296796c6bc5b08562c62a4fb33deae293f1b50506a858f8373ff47894b90a528"
+    },
+    "metadata.json": {
+      "sha256": "b57a96a574fb2fe94349a67aae3c15f204cfcf243a389182a8e2a938270557c5"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "period": "2025-01",
+  "source_used": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2025_1.zip",
+  "sha256": "d7c7d59452cad1215d9605e8ff350a4bad7282750765084fe57928a5ad275453",
+  "min_route": 100,
+  "min_time": 30,
+  "top": 10,
+  "grain": [
+    "FlightDate",
+    "Reporting_Airline",
+    "Route",
+    "DepartureTimeBlockOrder",
+    "DepartureTimeBlock"
+  ],
+  "causes": [
+    "CarrierDelay",
+    "WeatherDelay",
+    "NASDelay",
+    "SecurityDelay",
+    "LateAircraftDelay"
+  ],
+  "selected_route": "EGE \u2192 DFW",
+  "selected_block": "12:00\u201317:59",
+  "selected_airline": "AA",
+  "analysis_scope": "AA"
+}

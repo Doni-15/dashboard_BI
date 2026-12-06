@@ -1,0 +1,2 @@
+FlightCount,IsValidArrival,IsDelayed,IsCauseEligible,DelayImpactMinutes,CauseEligibleImpactMinutes,CarrierDelay,WeatherDelay,NASDelay,SecurityDelay,LateAircraftDelay,DelayRatePct,AverageDelayMinutes,CauseCoveragePct
+539747.0,522269.0,98130.0,98130.0,6943994.0,6943994.0,2510886.0,629972.0,1381827.0,10550.0,2410759.0,18.78916803409737,70.76321206562723,100.0
