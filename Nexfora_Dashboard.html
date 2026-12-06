@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXFORA · Flight Delay Intelligence — Januari 2025</title>
+<style>
+  :root{
+    --navy:#17365D;
+    --teal:#168C91;
+    --amber:#D97706;
+    --gray:#A0AEC0;
+    --ink:#1C2733;
+    --muted:#5C6B7A;
+    --line:#E1E7ED;
+    --bg:#F4F6F8;
+    --soft:#EEF2F6;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI",Inter,system-ui,-apple-system,Arial,sans-serif;
+    line-height:1.5;-webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--teal);text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  .topbar{
+    position:sticky;top:0;z-index:30;background:rgba(255,255,255,.96);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+  }
+  .topbar-inner{
+    max-width:1180px;margin:0 auto;padding:10px 28px;
+    display:flex;align-items:center;gap:26px;
+  }
+  .brand{display:flex;align-items:center;gap:10px;flex-shrink:0}
+  .brand-mark{
+    width:32px;height:32px;border-radius:5px;background:var(--navy);color:#fff;
+    display:grid;place-items:center;font-weight:700;font-size:15px;
+  }
+  .brand strong{display:block;font-size:13.5px;letter-spacing:.12em;color:var(--navy);line-height:1.1}
+  .brand small{display:block;font-size:10px;color:var(--muted)}
+  .topnav{display:flex;gap:18px;margin-left:auto;font-size:12px}
+  .topnav a{color:var(--muted);font-weight:500}
+  .topnav a:hover{color:var(--navy);text-decoration:none}
+  .period{font-size:11px;color:var(--muted);border-left:1px solid var(--line);padding-left:18px;white-space:nowrap}
+  .period b{color:var(--navy);font-weight:600}
+
+  main{max-width:1180px;margin:0 auto;padding:0 28px 56px}
+  .hero{padding:42px 0 22px;max-width:850px}
+  .eyebrow{
+    margin:0 0 10px;font-size:10.5px;font-weight:700;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--teal);
+  }
+  h1{margin:0 0 9px;font-size:38px;line-height:1.15;letter-spacing:-.025em;color:var(--navy)}
+  .lede{margin:0;font-size:14px;color:#4A5866}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:6px 0 18px}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:8px;padding:15px 17px}
+  .kpi .label{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .kpi .value{font-size:29px;font-weight:700;color:var(--navy);letter-spacing:-.02em;line-height:1.15;margin-top:2px;font-variant-numeric:tabular-nums}
+  .kpi .value .unit{font-size:14px;color:var(--muted);font-weight:600;letter-spacing:0}
+  .kpi .note{font-size:11px;color:var(--muted);margin-top:2px}
+
+  .grid-2{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:8px;padding:20px 22px}
+  .panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:15px}
+  .panel h2{margin:0;font-size:15px;color:var(--navy);font-weight:600}
+  .panel .hint{font-size:10.5px;color:var(--muted);text-align:right}
+
+  .status-bar{display:flex;height:28px;border-radius:3px;overflow:hidden;background:var(--soft);margin:6px 0 13px}
+  .status-bar div{height:100%}
+  .legend{display:grid;grid-template-columns:1fr 1fr;gap:7px 18px}
+  .legend-item{display:flex;align-items:baseline;gap:7px;font-size:12px;color:#3D4B59}
+  .dot{width:8px;height:8px;border-radius:2px;flex-shrink:0;transform:translateY(1px)}
+  .legend-item b{color:var(--navy);font-weight:600;margin-left:auto;font-variant-numeric:tabular-nums}
+  .legend-item .pct{color:var(--muted);font-size:10.5px;width:44px;text-align:right;font-variant-numeric:tabular-nums}
+
+  .quality-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .q{background:#F8FAFB;border:1px solid #EDF1F5;border-radius:5px;padding:11px 12px}
+  .q b{display:block;font-size:21px;line-height:1.15;color:var(--navy);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .q span{display:block;font-size:11px;color:#3D4B59;margin-top:2px}
+  .q small{display:block;font-size:10px;color:var(--muted);margin-top:2px}
+  .mini-note{margin:10px 0 0;font-size:10.5px;color:var(--muted)}
+
+  .section{padding:40px 0 0}
+  .section-head{display:flex;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding-bottom:9px;margin-bottom:16px}
+  .section-num{font-size:10.5px;font-weight:700;letter-spacing:.14em;color:var(--teal)}
+  .section-head h2{margin:0;font-size:22px;letter-spacing:-.02em;color:var(--navy);font-weight:700}
+  .section-meta{margin-left:auto;font-size:10.5px;color:var(--muted);text-align:right}
+
+  .chart-panel{background:#fff;border:1px solid var(--line);border-radius:8px;padding:18px 22px 16px}
+  .chart-title{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px}
+  .chart-title h3{margin:0;font-size:14px;color:var(--navy);font-weight:600}
+  .chart-title .hint{font-size:10.5px;color:var(--muted);text-align:right}
+
+  .scatter-wrap svg{display:block;width:100%;height:auto}
+  .chart-legend{display:flex;gap:15px;font-size:10.5px;color:var(--muted);margin-bottom:2px;flex-wrap:wrap}
+  .chart-legend span{display:flex;align-items:center;gap:5px}
+  .chart-legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .chart-legend .plain{color:#8A98A6}
+
+  .takeaway{margin:12px 0 0;font-size:13.5px;color:#33414F}
+  .takeaway b{color:var(--navy);font-weight:600}
+  .takeaway .accent{color:#9A5706}
+
+  .bar-row{display:grid;grid-template-columns:92px minmax(0,1fr) 116px;align-items:center;gap:12px;padding:6px 0}
+  .bar-row.is-na .bar-label{color:#7A8794}
+  .bar-row.is-na .bar-track{background:transparent;border:1px dashed #CBD5E0}
+  .bar-label{font-size:12px;color:#33414F}
+  .bar-track{height:18px;background:var(--soft);border-radius:2px;overflow:hidden}
+  .bar-fill{height:100%;background:var(--teal);border-radius:2px;width:0;transition:width .7s ease}
+  .bar-fill.is-highlight{background:var(--amber)}
+  .bar-value{font-size:12px;font-weight:600;color:var(--navy);text-align:right;font-variant-numeric:tabular-nums;line-height:1.15}
+  .bar-value .bar-note{display:block;font-weight:400;color:var(--muted);font-size:10px;margin-top:1px}
+
+  .dual-legend{display:flex;gap:15px;font-size:10.5px;color:var(--muted);margin-bottom:8px;flex-wrap:wrap}
+  .dual-legend span{display:flex;align-items:center;gap:5px}
+  .dual-legend i{width:13px;height:6px;border-radius:1px;display:inline-block}
+  .dual-row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center;padding:6px 0}
+  .dual-label{font-size:12px;color:#33414F}
+  .dual-bars{display:flex;flex-direction:column;gap:3px}
+  .dual-line{display:flex;align-items:center;gap:7px}
+  .dual-track{flex:1;height:8px;background:var(--soft);border-radius:1px;overflow:hidden}
+  .dual-fill{height:100%;border-radius:1px;width:0;transition:width .7s ease}
+  .dual-fill.priority{background:var(--amber)}
+  .dual-fill.national{background:var(--gray)}
+  .dual-val{font-size:10.5px;font-weight:600;color:var(--navy);width:46px;text-align:right;font-variant-numeric:tabular-nums}
+  .dual-val.nat{color:var(--muted);font-weight:400}
+
+  .decision-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .decision{background:#fff;border:1px solid var(--line);border-top:3px solid var(--amber);border-radius:6px;padding:17px 18px 15px}
+  .decision .num{font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--amber)}
+  .decision h3{margin:5px 0 9px;font-size:14.5px;line-height:1.3;color:var(--navy)}
+  .decision .evidence{margin:0 0 9px;font-size:11.5px;color:#4A5866;font-variant-numeric:tabular-nums}
+  .decision .action{margin:0;font-size:12.5px;color:#33414F}
+  .decision .owner{margin:11px 0 0;padding-top:9px;border-top:1px solid #EEF2F6;font-size:10.5px;color:var(--muted)}
+
+  details{background:#fff;border:1px solid var(--line);border-radius:8px}
+  details > summary{
+    cursor:pointer;padding:13px 18px;font-size:12px;font-weight:600;color:var(--navy);
+    list-style:none;display:flex;align-items:center;justify-content:space-between;
+  }
+  details > summary::-webkit-details-marker{display:none}
+  details > summary::after{content:"+";font-size:16px;color:var(--teal);font-weight:400}
+  details[open] > summary::after{content:"−"}
+  .details-body{padding:0 18px 16px;border-top:1px solid #EEF2F6}
+  .data-details{margin-top:10px}
+  .data-details table{margin-top:12px}
+
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{text-align:left;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+  th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
+  td{padding:8px;border-bottom:1px solid #EEF2F6;color:#33414F}
+  td b{color:var(--navy)}
+  tr.is-priority td{background:#FFF8EC}
+  tr.is-priority td:first-child{box-shadow:inset 3px 0 0 var(--amber)}
+  .table-wrap{width:100%;overflow-x:auto}
+
+  .method{margin-top:32px}
+  .method-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 32px;font-size:11.5px;color:#4A5866}
+  .method-grid p{margin:0;padding:6px 0;border-bottom:1px solid #EEF2F6}
+  .method-grid b{color:var(--navy);font-weight:600}
+  .method ul{margin:14px 0 0;padding-left:17px;font-size:11.5px;color:#4A5866}
+  .method li{margin-bottom:5px}
+  .method li::marker{color:var(--amber)}
+
+  footer{border-top:1px solid var(--line);background:#fff;padding:18px 28px 26px;margin-top:34px}
+  .footer-inner{max-width:1180px;margin:0 auto;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;font-size:10.5px;color:var(--muted)}
+  footer b{color:var(--navy);font-weight:600}
+
+  @media (max-width:960px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .grid-2{grid-template-columns:1fr}
+    .decision-grid{grid-template-columns:1fr}
+    .topnav{display:none}
+  }
+  @media (max-width:640px){
+    main{padding:0 16px 44px}
+    .topbar-inner{padding:9px 16px}
+    .period{display:none}
+    h1{font-size:29px}
+    .hero{padding:30px 0 18px}
+    .kpi .value{font-size:24px}
+    .panel,.chart-panel{padding:16px}
+    .quality-grid{grid-template-columns:1fr 1fr}
+    .bar-row{grid-template-columns:78px minmax(0,1fr) 96px;gap:9px}
+    .bar-label,.bar-value{font-size:10.5px}
+    .dual-row{grid-template-columns:72px minmax(0,1fr);gap:9px}
+    .dual-val{display:none}
+    .legend{grid-template-columns:1fr}
+    .method-grid{grid-template-columns:1fr}
+    .section-meta{display:none}
+    .scatter-wrap{overflow-x:auto}
+    .scatter-wrap svg{min-width:600px}
+    .footer-inner{display:block}
+    .footer-inner > div:last-child{margin-top:8px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .bar-fill,.dual-fill{transition:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-mark">N</span>
+      <div><strong>NEXFORA</strong><small>Flight Delay Intelligence</small></div>
+    </div>
+    <nav class="topnav" aria-label="Navigasi">
+      <a href="#rute">Rute</a>
+      <a href="#waktu">Waktu</a>
+      <a href="#keputusan">Keputusan</a>
+    </nav>
+    <div class="period">BTS On-Time Performance · <b>Januari 2025</b></div>
+  </div>
+</header>
+
+<main>
+
+  <section class="hero">
+    <p class="eyebrow">Flight Delay Intelligence · ILK4101</p>
+    <h1>Keterlambatan penerbangan Januari 2025</h1>
+    <p class="lede">539.747 penerbangan domestik Amerika Serikat. Satu penerbangan = satu baris data.</p>
+  </section>
+
+  <section class="kpis" aria-label="Indikator utama">
+    <div class="kpi">
+      <div class="label">Penerbangan</div>
+      <div class="value">539.747</div>
+      <div class="note">seluruh status</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Tingkat keterlambatan</div>
+      <div class="value">18,79<span class="unit">%</span></div>
+      <div class="note">98.130 dari 522.269 valid</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Rata-rata telat</div>
+      <div class="value">70,76<span class="unit"> menit</span></div>
+      <div class="note">per penerbangan telat</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Total menit telat</div>
+      <div class="value">6,94<span class="unit"> juta</span></div>
+      <div class="note">seluruh menit keterlambatan</div>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Status penerbangan</h2>
+        <span class="hint">dari 539.747 catatan</span>
+      </div>
+      <div class="status-bar" role="img" aria-label="78,58 persen tepat waktu, 18,18 persen terlambat, 3,02 persen batal, 0,22 persen dialihkan">
+        <div style="width:78.58%;background:#17365D"></div>
+        <div style="width:18.18%;background:#D97706"></div>
+        <div style="width:3.02%;background:#A0AEC0"></div>
+        <div style="width:0.22%;background:#D5DEE7"></div>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><span class="dot" style="background:#17365D"></span>Tepat waktu <b>424.139</b><span class="pct">78,58%</span></div>
+        <div class="legend-item"><span class="dot" style="background:#D97706"></span>Terlambat <b>98.130</b><span class="pct">18,18%</span></div>
+        <div class="legend-item"><span class="dot" style="background:#A0AEC0"></span>Batal <b>16.312</b><span class="pct">3,02%</span></div>
+        <div class="legend-item"><span class="dot" style="background:#D5DEE7"></span>Dialihkan <b>1.166</b><span class="pct">0,22%</span></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Kualitas data</h2>
+        <span class="hint">baca sebelum membandingkan rute</span>
+      </div>
+      <div class="quality-grid">
+        <div class="q"><b>81,82%</b><span>kolom penyebab kosong</span><small>hanya diisi untuk penerbangan telat</small></div>
+        <div class="q"><b>3,24%</b><span>data kedatangan kosong</span><small>batal atau dialihkan</small></div>
+        <div class="q"><b>70,69%</b><span>cakupan setelah ambang 100</span><small>1.700 dari 5.649 rute</small></div>
+        <div class="q"><b>100%</b><span>cakupan penyebab</span><small>pada 98.130 penerbangan telat</small></div>
+      </div>
+      <p class="mini-note">Kosong bukan berarti rusak.</p>
+    </div>
+  </section>
+
+  <section class="section" id="rute">
+    <div class="section-head">
+      <span class="section-num">01</span>
+      <h2>Rute paling sering telat</h2>
+      <span class="section-meta">10 dari 1.700 rute · minimal 100 penerbangan valid</span>
+    </div>
+
+    <div class="chart-panel">
+      <div class="chart-title">
+        <h3>Persentase telat vs total menit</h3>
+        <span class="hint">posisi kanan = lebih sering telat · posisi atas = total menit lebih besar</span>
+      </div>
+      <div class="chart-legend">
+        <span><i style="background:#D97706"></i>ORD → ASE</span>
+        <span><i style="background:#168C91"></i>Rute lain di top 10</span>
+      </div>
+      <div class="scatter-wrap">
+        <div id="scatter" role="img" aria-label="Sebaran 10 rute: persentase keterlambatan versus total menit keterlambatan"></div>
+      </div>
+      <p class="takeaway"><b>ORD → ASE</b> paling sering telat (45,32%). <b>HSV → DFW</b> dan <b>BOS → PBI</b> paling banyak menit.</p>
+    </div>
+
+    <details class="data-details">
+      <summary>Lihat angka 10 rute</summary>
+      <div class="details-body">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Rute</th>
+                <th class="num">Valid</th>
+                <th class="num">Telat</th>
+                <th class="num">Persentase</th>
+                <th class="num">Total menit</th>
+                <th class="num">Rata-rata</th>
+              </tr>
+            </thead>
+            <tbody id="routeTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="waktu">
+    <div class="section-head">
+      <span class="section-num">02</span>
+      <h2>Kapan dan mengapa · ORD → ASE</h2>
+      <span class="section-meta">blok 6 jam · waktu lokal bandara asal</span>
+    </div>
+
+    <div class="grid-2">
+      <div class="chart-panel">
+        <div class="chart-title">
+          <h3>Blok keberangkatan</h3>
+          <span class="hint">persentase telat</span>
+        </div>
+        <div id="timeChart"></div>
+        <p class="takeaway"><span class="accent">06:00–11:59</span> · 32 dari 66 telat · 2.290 menit.</p>
+      </div>
+
+      <div class="chart-panel">
+        <div class="chart-title">
+          <h3>Penyebab tercatat</h3>
+          <span class="hint">pangsa menit · cakupan 100%</span>
+        </div>
+        <div class="dual-legend">
+          <span><i style="background:#D97706"></i>ORD → ASE pagi</span>
+          <span><i style="background:#A0AEC0"></i>Nasional</span>
+        </div>
+        <div id="causeChart"></div>
+        <p class="takeaway"><b>NAS 52,18%</b> — 2,6× rata-rata nasional.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="keputusan">
+    <div class="section-head">
+      <span class="section-num">03</span>
+      <h2>Keputusan</h2>
+      <span class="section-meta">berdasarkan data Januari 2025</span>
+    </div>
+
+    <div class="decision-grid">
+      <article class="decision">
+        <span class="num">01</span>
+        <h3>Uji jadwal pagi ORD → ASE</h3>
+        <p class="evidence">32/66 telat · 2.290 menit · NAS 52,18%</p>
+        <p class="action">Tinjau kelonggaran waktu dan koordinasi alur pagi.</p>
+        <p class="owner">Schedule planner · evaluasi 4–6 minggu</p>
+      </article>
+
+      <article class="decision">
+        <span class="num">02</span>
+        <h3>Lihat dua ukuran, bukan satu</h3>
+        <p class="evidence">ORD → ASE tertinggi 45,32% · HSV → DFW terbesar 5.810 menit</p>
+        <p class="action">Pakai persentase untuk titik kronis, total menit untuk alokasi perhatian.</p>
+        <p class="owner">Network planning · tinjau bulanan</p>
+      </article>
+
+      <article class="decision">
+        <span class="num">03</span>
+        <h3>Validasi sebelum ubah permanen</h3>
+        <p class="evidence">Satu bulan · sampel blok hanya 66 penerbangan</p>
+        <p class="action">Ulangi analisis 3–6 bulan dan bandingkan blok yang sama.</p>
+        <p class="owner">Management · sebelum perubahan jadwal</p>
+      </article>
+    </div>
+  </section>
+
+  <details class="method">
+    <summary>Metode, definisi, dan batasan</summary>
+    <div class="details-body">
+      <div class="method-grid">
+        <p><b>Valid</b> — tidak batal/dialihkan dan punya data kedatangan.</p>
+        <p><b>Telat</b> — keterlambatan kedatangan ≥15 menit.</p>
+        <p><b>Persentase</b> — 100 × telat ÷ valid.</p>
+        <p><b>Total menit</b> — seluruh menit keterlambatan pada penerbangan telat.</p>
+        <p><b>Rata-rata</b> — total menit ÷ jumlah penerbangan telat.</p>
+        <p><b>Ambang</b> — 100 penerbangan valid per rute; 30 per blok.</p>
+      </div>
+      <ul>
+        <li>81,82% kolom penyebab kosong karena hanya penerbangan telat yang punya menit penyebab. Jangan diisi nol.</li>
+        <li>3,24% data kedatangan kosong berasal dari 16.312 penerbangan batal dan 1.166 dialihkan; keduanya di luar penyebut.</li>
+        <li>Ambang 100 hanya mencakup 70,69% penerbangan valid. Top 10 rute juga hanya 0,62% dari total menit keterlambatan nasional.</li>
+        <li>Januari 2025 adalah satu bulan. Hasil ini bukan bukti sebab-akibat dan bukan prediksi.</li>
+      </ul>
+    </div>
+  </details>
+
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <div><b>Sumber:</b> Bureau of Transportation Statistics (BTS), Reporting Carrier On-Time Performance, Januari 2025.</div>
+    <div><b>NEXFORA</b> · dibuat dari <i>Nexfora_Flight_Delay_Intelligence.ipynb</i></div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  var fmt = new Intl.NumberFormat('id-ID');
+  var pctFmt = new Intl.NumberFormat('id-ID', {minimumFractionDigits:2, maximumFractionDigits:2});
+
+  var TOP_ROUTES = [
+    {route:'ORD → ASE', valid:139, delayed:63, rate:45.32, impact:4459, avg:70.78},
+    {route:'HSV → DFW', valid:161, delayed:72, rate:44.72, impact:5810, avg:80.69},
+    {route:'DEN → MAF', valid:117, delayed:50, rate:42.74, impact:3564, avg:71.28},
+    {route:'BOS → PBI', valid:236, delayed:99, rate:41.95, impact:5774, avg:58.32},
+    {route:'DTW → MIA', valid:141, delayed:56, rate:39.72, impact:3169, avg:56.59},
+    {route:'EGE → DFW', valid:121, delayed:47, rate:38.84, impact:4790, avg:101.91},
+    {route:'DEN → BIS', valid:124, delayed:48, rate:38.71, impact:3775, avg:78.65},
+    {route:'BOS → IAH', valid:109, delayed:42, rate:38.53, impact:1947, avg:46.36},
+    {route:'ASE → ORD', valid:138, delayed:53, rate:38.41, impact:5441, avg:102.66},
+    {route:'JFK → PBI', valid:196, delayed:75, rate:38.27, impact:4514, avg:60.19}
+  ];
+
+  function renderBars(el, rows, max){
+    el.innerHTML = rows.map(function(r){
+      var w = r.value == null ? 0 : (r.value / max * 100);
+      var fillCls = r.value == null ? 'bar-fill' : (r.highlight ? 'bar-fill is-highlight' : 'bar-fill');
+      var display = r.display != null ? r.display : (r.value == null ? '—' : fmt.format(r.value));
+      var note = r.note ? '<span class="bar-note">' + r.note + '</span>' : '';
+      return '<div class="bar-row' + (r.value == null ? ' is-na' : '') + '">' +
+        '<div class="bar-label">' + r.label + '</div>' +
+        '<div class="bar-track"><div class="' + fillCls + '" style="width:' + w + '%"></div></div>' +
+        '<div class="bar-value">' + display + note + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  renderBars(document.getElementById('timeChart'), [
+    {label:'00:00–05:59', value:null, display:'Tidak ada data', note:'tidak ada penerbangan'},
+    {label:'06:00–11:59', value:48.48, highlight:true, display:'48,48%', note:'32/66 · 2.290 menit'},
+    {label:'12:00–17:59', value:42.47, display:'42,47%', note:'31/73'},
+    {label:'18:00–23:59', value:null, display:'Tidak ada data', note:'tidak ada penerbangan'}
+  ], 55);
+
+  var CAUSES = [
+    {label:'NAS', pri:52.18, nat:19.90},
+    {label:'Carrier', pri:28.38, nat:36.16},
+    {label:'Late Aircraft', pri:12.01, nat:34.72},
+    {label:'Weather', pri:7.42, nat:9.07},
+    {label:'Security', pri:0.00, nat:0.15}
+  ];
+  var causeMax = 55;
+  document.getElementById('causeChart').innerHTML = CAUSES.map(function(c){
+    return '<div class="dual-row">' +
+      '<div class="dual-label">' + c.label + '</div>' +
+      '<div class="dual-bars">' +
+        '<div class="dual-line"><div class="dual-track"><div class="dual-fill priority" style="width:' + (c.pri / causeMax * 100) + '%"></div></div><span class="dual-val">' + pctFmt.format(c.pri) + '%</span></div>' +
+        '<div class="dual-line"><div class="dual-track"><div class="dual-fill national" style="width:' + (c.nat / causeMax * 100) + '%"></div></div><span class="dual-val nat">' + pctFmt.format(c.nat) + '%</span></div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+
+  document.getElementById('routeTable').innerHTML = TOP_ROUTES.map(function(r, i){
+    return '<tr' + (i === 0 ? ' class="is-priority"' : '') + '>' +
+      '<td><b>' + r.route + '</b></td>' +
+      '<td class="num">' + fmt.format(r.valid) + '</td>' +
+      '<td class="num">' + fmt.format(r.delayed) + '</td>' +
+      '<td class="num">' + pctFmt.format(r.rate) + '%</td>' +
+      '<td class="num">' + fmt.format(r.impact) + '</td>' +
+      '<td class="num">' + pctFmt.format(r.avg) + '</td>' +
+    '</tr>';
+  }).join('');
+
+  (function renderScatter(){
+    var el = document.getElementById('scatter');
+    var W = 860, H = 390;
+    var m = {l:56, r:22, t:24, b:50};
+    var xMin = 37.5, xMax = 46.5, yMin = 1500, yMax = 6200;
+    function X(v){ return m.l + (v - xMin) / (xMax - xMin) * (W - m.l - m.r); }
+    function Y(v){ return H - m.b - (v - yMin) / (yMax - yMin) * (H - m.t - m.b); }
+
+    var ticksX = [38, 40, 42, 44, 46];
+    var ticksY = [2000, 4000, 6000];
+    var offsets = {
+      'ORD → ASE': {dx:11, dy:-9, anchor:'start', weight:700},
+      'HSV → DFW': {dx:-11, dy:-9, anchor:'end', weight:600},
+      'DEN → MAF': {dx:11, dy:4, anchor:'start', weight:500},
+      'BOS → PBI': {dx:11, dy:-9, anchor:'start', weight:600},
+      'DTW → MIA': {dx:11, dy:4, anchor:'start', weight:500},
+      'EGE → DFW': {dx:-11, dy:-9, anchor:'end', weight:500},
+      'DEN → BIS': {dx:11, dy:4, anchor:'start', weight:500},
+      'BOS → IAH': {dx:11, dy:4, anchor:'start', weight:500},
+      'ASE → ORD': {dx:11, dy:13, anchor:'start', weight:500},
+      'JFK → PBI': {dx:-11, dy:13, anchor:'end', weight:500}
+    };
+
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Sebaran 10 rute berdasarkan persentase keterlambatan dan total menit keterlambatan">';
+
+    ticksX.forEach(function(t){
+      s += '<line x1="' + X(t) + '" y1="' + m.t + '" x2="' + X(t) + '" y2="' + (H - m.b) + '" stroke="#E8EDF2"/>';
+    });
+    ticksY.forEach(function(t){
+      s += '<line x1="' + m.l + '" y1="' + Y(t) + '" x2="' + (W - m.r) + '" y2="' + Y(t) + '" stroke="#E8EDF2"/>';
+    });
+
+    s += '<line x1="' + m.l + '" y1="' + (H - m.b) + '" x2="' + (W - m.r) + '" y2="' + (H - m.b) + '" stroke="#B9C6D3"/>';
+    s += '<line x1="' + m.l + '" y1="' + m.t + '" x2="' + m.l + '" y2="' + (H - m.b) + '" stroke="#B9C6D3"/>';
+
+    ticksX.forEach(function(t){
+      s += '<text x="' + X(t) + '" y="' + (H - m.b + 18) + '" text-anchor="middle" font-size="10.5" fill="#5C6B7A">' + t + '%</text>';
+    });
+    ticksY.forEach(function(t){
+      s += '<text x="' + (m.l - 9) + '" y="' + (Y(t) + 4) + '" text-anchor="end" font-size="10.5" fill="#5C6B7A">' + fmt.format(t) + '</text>';
+    });
+
+    s += '<text x="' + ((m.l + W - m.r) / 2) + '" y="' + (H - 7) + '" text-anchor="middle" font-size="10.5" fill="#5C6B7A">Persentase keterlambatan kedatangan</text>';
+    s += '<text transform="translate(15 ' + ((m.t + H - m.b) / 2) + ') rotate(-90)" text-anchor="middle" font-size="10.5" fill="#5C6B7A">Total menit keterlambatan</text>';
+
+    TOP_ROUTES.forEach(function(d){
+      var isPriority = d.route === 'ORD → ASE';
+      var o = offsets[d.route];
+      var color = isPriority ? '#D97706' : '#168C91';
+      var labelColor = isPriority ? '#9A5706' : '#33414F';
+      s += '<circle cx="' + X(d.rate) + '" cy="' + Y(d.impact) + '" r="' + (isPriority ? 7 : 5.5) + '" fill="' + color + '" stroke="#fff" stroke-width="1.5">' +
+        '<title>' + d.route + ': ' + pctFmt.format(d.rate) + '% · ' + fmt.format(d.impact) + ' menit · n=' + d.valid + '</title>' +
+      '</circle>';
+      s += '<text x="' + (X(d.rate) + o.dx) + '" y="' + (Y(d.impact) + o.dy) + '" text-anchor="' + o.anchor + '" font-size="10.5" font-weight="' + o.weight + '" fill="' + labelColor + '">' + d.route + '</text>';
+    });
+
+    s += '</svg>';
+    el.innerHTML = s;
+  })();
+
+  requestAnimationFrame(function(){
+    document.querySelectorAll('.bar-fill, .dual-fill').forEach(function(node){
+      var w = node.style.width;
+      node.style.width = '0';
+      requestAnimationFrame(function(){ node.style.width = w; });
+    });
+  });
+})();
+</script>
+
+</body>
+</html>
