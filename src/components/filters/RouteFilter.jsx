@@ -129,3 +129,78 @@
  * - `npm run lint`, `npm test`, dan `npm run build` lulus tanpa error/warning.
  * - Tidak ada perubahan pada `src/sections/` atau modul fondasi.
  */
+
+import { useId } from 'react'
+
+import { formatPercent } from '../../utils/formatters.js'
+
+export default function RouteFilter({
+  ranking,
+  value,
+  onChange,
+}) {
+  const selectId = useId()
+  const items = Array.isArray(ranking) ? ranking : []
+  const isEmpty = items.length === 0
+
+  const hasSelectedValue =
+    typeof value === 'string' &&
+    value !== '' &&
+    items.some(item => item.route === value)
+
+  const selectValue = hasSelectedValue ? value : ''
+
+  const handleChange = (event) => {
+    const nextRoute = event.target.value
+
+    if (!nextRoute) {
+      return
+    }
+
+    if (items.some(item => item.route === nextRoute)) {
+      onChange?.(nextRoute)
+    }
+  }
+
+  return (
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+      <label
+        htmlFor={selectId}
+        className="text-xs font-medium text-[#50657B]"
+      >
+        Inspect ranked route
+      </label>
+
+      <select
+        id={selectId}
+        value={selectValue}
+        disabled={isEmpty}
+        onChange={handleChange}
+        aria-label="Select a ranked directed route"
+        className="min-h-11 max-w-full rounded-lg border border-[#DDE5ED] bg-white px-3 py-2 text-sm font-medium text-[#152B43] tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F83] disabled:cursor-not-allowed disabled:bg-[#F3F6F9] disabled:text-[#50657B]"
+      >
+        {isEmpty ? (
+          <option value="">No eligible routes available</option>
+        ) : (
+          <>
+            {!hasSelectedValue && (
+              <option value="" disabled>
+                Select a ranked route...
+              </option>
+            )}
+            {items.map(item => {
+              const tag = item.rank === 1 ? ' (Priority)' : ''
+
+              return (
+                <option key={item.route} value={item.route}>
+                  #{item.rank} {item.route} — {formatPercent(item.delayRate)}{tag}
+                </option>
+              )
+            })}
+          </>
+        )}
+      </select>
+    </div>
+  )
+}
+

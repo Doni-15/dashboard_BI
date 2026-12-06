@@ -100,3 +100,30 @@
  * - `npm run lint`, `npm test`, dan `npm run build` lulus tanpa error/warning.
  * - Tidak ada perubahan pada `src/sections/` atau modul fondasi.
  */
+
+import { Info } from 'lucide-react'
+
+const FALLBACK_MESSAGE = 'Analysis data is unavailable for the current selection.'
+
+export default function EmptyState({ message }) {
+  const displayMessage =
+    typeof message === 'string' && message.trim() !== ''
+      ? message.trim()
+      : FALLBACK_MESSAGE
+
+  return (
+    <div
+      role="status"
+      className="flex min-w-0 items-start gap-2.5 rounded-lg border border-[#DDE5ED] bg-[#F3F6F9] p-4 text-sm leading-relaxed text-[#50657B]"
+    >
+      <Info
+        className="mt-0.5 h-4 w-4 shrink-0 text-[#50657B]"
+        aria-hidden="true"
+      />
+      <p className="min-w-0 break-words">
+        {displayMessage}
+      </p>
+    </div>
+  )
+}
+

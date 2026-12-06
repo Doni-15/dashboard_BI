@@ -137,3 +137,52 @@
  * - `npm run lint`, `npm test`, dan `npm run build` lulus tanpa error/warning.
  * - Tidak ada perubahan pada `src/sections/` atau modul fondasi.
  */
+
+import {
+  useId,
+  useMemo,
+} from 'react'
+
+import { createAirlineOptions } from '../../utils/airlines.js'
+
+export default function AirlineFilter({
+  airlines,
+  value,
+  onChange,
+}) {
+  const selectId = useId()
+
+  const options = useMemo(
+    () => createAirlineOptions(Array.isArray(airlines) ? airlines : []),
+    [airlines],
+  )
+
+  const handleChange = (event) => {
+    onChange?.(event.target.value)
+  }
+
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <label
+        htmlFor={selectId}
+        className="text-xs font-medium text-[#50657B]"
+      >
+        Reporting Airline
+      </label>
+
+      <select
+        id={selectId}
+        value={value ?? 'ALL'}
+        onChange={handleChange}
+        className="min-h-11 w-full max-w-full rounded-lg border border-[#DDE5ED] bg-white px-3 py-2 text-sm font-medium text-[#152B43] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F83] sm:w-auto"
+      >
+        {options.map(option => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}
+

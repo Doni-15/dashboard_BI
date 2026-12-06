@@ -148,3 +148,105 @@
  * - `npm run lint`, `npm test`, dan `npm run build` lulus tanpa error/warning.
  * - Tidak ada perubahan pada `src/sections/` atau modul fondasi.
  */
+
+import { useId } from 'react'
+
+import { formatPercent } from '../../utils/formatters.js'
+
+function getUnavailableStatusText(status) {
+  switch (status) {
+    case 'no_schedule':
+      return 'No schedule'
+    case 'no_valid_arrival':
+      return 'No valid arrivals'
+    case 'below_threshold':
+      return 'Below threshold'
+    default:
+      return 'Unavailable'
+  }
+}
+
+export default function TimeBlockFilter({
+  blocks,
+  value,
+  onChange,
+}) {
+  const selectId = useId()
+  const items = Array.isArray(blocks) ? blocks : []
+  const hasEligible = items.some(block => block?.eligible === true)
+
+  const isValidSelected =
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    items.some(block => block.blockOrder === value)
+
+  const selectValue = isValidSelected ? String(value) : ''
+
+  const handleChange = (event) => {
+    const rawValue = event.target.value
+
+    if (rawValue === '') {
+      return
+    }
+
+    const parsed = Number(rawValue)
+
+    if (!Number.isInteger(parsed)) {
+      return
+    }
+
+    const matched = items.find(block => block.blockOrder === parsed)
+
+    if (matched?.eligible === true) {
+      onChange?.(parsed)
+    }
+  }
+
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <label
+        htmlFor={selectId}
+        className="text-xs font-medium text-[#50657B]"
+      >
+        Departure Block
+      </label>
+
+      <select
+        id={selectId}
+        value={selectValue}
+        disabled={!hasEligible}
+        onChange={handleChange}
+        aria-label="Select an eligible departure time block"
+        className="min-h-11 max-w-full rounded-lg border border-[#DDE5ED] bg-white px-3 py-2 text-sm font-medium text-[#152B43] tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F83] disabled:cursor-not-allowed disabled:bg-[#F3F6F9] disabled:text-[#50657B]"
+      >
+        {!hasEligible ? (
+          <option value="">No eligible time blocks</option>
+        ) : (
+          <>
+            {selectValue === '' && (
+              <option value="" disabled>
+                Select an eligible time block...
+              </option>
+            )}
+            {items.map(block => {
+              const optionLabel = block.eligible
+                ? `${block.block} — ${formatPercent(block.delayRate)}`
+                : `${block.block} — ${getUnavailableStatusText(block.status)}`
+
+              return (
+                <option
+                  key={block.blockOrder}
+                  value={String(block.blockOrder)}
+                  disabled={!block.eligible}
+                >
+                  {optionLabel}
+                </option>
+              )
+            })}
+          </>
+        )}
+      </select>
+    </div>
+  )
+}
+

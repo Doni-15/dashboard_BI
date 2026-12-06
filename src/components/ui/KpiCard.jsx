@@ -133,3 +133,44 @@
  * - `npm run lint`, `npm test`, dan `npm run build` lulus tanpa error/warning.
  * - Tidak ada perubahan pada `src/sections/` atau modul fondasi.
  */
+
+export default function KpiCard({
+  label,
+  value,
+  description,
+  highlight = false,
+}) {
+  const displayValue = value ?? 'N/A'
+  const hasDescription = description !== null && description !== undefined && description !== ''
+
+  return (
+    <article
+      className={
+        highlight
+          ? 'min-w-0 rounded-xl border border-[#DDE5ED] border-t-4 border-t-[#AD650E] bg-white p-4 sm:p-5'
+          : 'min-w-0 rounded-xl border border-[#DDE5ED] bg-white p-4 sm:p-5'
+      }
+    >
+      <p className="text-xs font-medium text-[#50657B]">
+        {label}
+      </p>
+
+      <p
+        className={
+          highlight
+            ? 'mt-1.5 break-words text-2xl font-bold tracking-tight tabular-nums text-[#AD650E]'
+            : 'mt-1.5 break-words text-2xl font-bold tracking-tight tabular-nums text-[#152B43]'
+        }
+      >
+        {displayValue}
+      </p>
+
+      {hasDescription && (
+        <div className="mt-1.5 break-words text-xs leading-relaxed text-[#50657B]">
+          {description}
+        </div>
+      )}
+    </article>
+  )
+}
+

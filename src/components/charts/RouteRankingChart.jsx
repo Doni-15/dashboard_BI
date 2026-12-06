@@ -173,3 +173,223 @@
  * - `npm run lint`, `npm test`, dan `npm run build` lulus tanpa error/warning.
  * - Tidak ada perubahan pada `src/sections/` atau modul fondasi.
  */
+
+import {
+  useCallback,
+  useMemo,
+} from 'react'
+
+import EChart from './EChart.jsx'
+import {
+  formatAverageDelay,
+  formatCount,
+  formatMinutes,
+  formatPercent,
+} from '../../utils/formatters.js'
+
+const COLOR_PRIORITY = '#AD650E'
+const COLOR_STANDARD = '#087F83'
+const COLOR_SELECTED_BORDER = '#142D46'
+const COLOR_TEXT_PRIMARY = '#152B43'
+const COLOR_TEXT_SECONDARY = '#50657B'
+const COLOR_GRID = '#DDE5ED'
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
+}
+
+export default function RouteRankingChart({
+  ranking,
+  selectedRoute,
+  priorityRoute,
+  onSelectRoute,
+}) {
+  const items = useMemo(
+    () => (Array.isArray(ranking) ? ranking : []),
+    [ranking],
+  )
+
+  const priorityRouteName = priorityRoute?.route ?? null
+  const selectedRouteName = selectedRoute?.route ?? null
+
+  const option = useMemo(() => {
+    if (items.length === 0) {
+      return null
+    }
+
+    const categories = items.map(item => `#${item.rank} ${item.route}`)
+
+    const seriesData = items.map(item => {
+      const isPriority = item.route === priorityRouteName
+      const isSelected = item.route === selectedRouteName
+
+      const tags = []
+      if (isPriority) tags.push('Priority')
+      if (isSelected) tags.push('Selected')
+      const tagSuffix = tags.length > 0 ? ` · ${tags.join(' & ')}` : ''
+
+      return {
+        value: typeof item.delayRate === 'number' ? item.delayRate : null,
+        itemStyle: {
+          color: isPriority ? COLOR_PRIORITY : COLOR_STANDARD,
+          borderColor: isSelected ? COLOR_SELECTED_BORDER : 'transparent',
+          borderWidth: isSelected ? 2 : 0,
+          borderRadius: [0, 4, 4, 0],
+        },
+        label: {
+          show: true,
+          position: 'right',
+          formatter: () => `${formatPercent(item.delayRate)}${tagSuffix}`,
+          color: isSelected || isPriority ? COLOR_TEXT_PRIMARY : COLOR_TEXT_SECONDARY,
+          fontWeight: isSelected || isPriority ? 600 : 500,
+          fontSize: 11,
+          fontFamily: 'Inter, sans-serif',
+        },
+      }
+    })
+
+    return {
+      textStyle: {
+        fontFamily: 'Inter, sans-serif',
+      },
+      grid: {
+        top: 16,
+        right: 132,
+        bottom: 28,
+        left: 16,
+        containLabel: true,
+      },
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: {
+          type: 'shadow',
+        },
+        backgroundColor: '#FFFFFF',
+        borderColor: COLOR_GRID,
+        borderWidth: 1,
+        textStyle: {
+          color: COLOR_TEXT_PRIMARY,
+          fontFamily: 'Inter, sans-serif',
+          fontSize: 12,
+        },
+        formatter: (params) => {
+          const first = Array.isArray(params) ? params[0] : params
+          const idx = first?.dataIndex
+          const item = typeof idx === 'number' ? items[idx] : null
+          if (!item) {
+            return ''
+          }
+
+          const isPriority = item.route === priorityRouteName
+          const isSelected = item.route === selectedRouteName
+          const badges = []
+          if (isPriority) badges.push('Priority')
+          if (isSelected) badges.push('Selected')
+
+          const statusLine = badges.length > 0
+            ? `<div style="margin-top:2px;font-size:11px;font-weight:600;color:${isPriority ? COLOR_PRIORITY : COLOR_STANDARD};">${escapeHtml(badges.join(' · '))}</div>`
+            : ''
+
+          return [
+            `<div style="font-weight:600;color:${COLOR_TEXT_PRIMARY};">#${item.rank} ${escapeHtml(item.route)}</div>`,
+            statusLine,
+            `<div style="margin-top:6px;display:grid;gap:2px;font-variant-numeric:tabular-nums;">`,
+            `<div>Delay Rate: <strong>${escapeHtml(formatPercent(item.delayRate))}</strong></div>`,
+            `<div>Valid Arrivals: <strong>${escapeHtml(formatCount(item.validArrivals))}</strong></div>`,
+            `<div>Delayed Flights: <strong>${escapeHtml(formatCount(item.delayedFlights))}</strong></div>`,
+            `<div>Delay Impact: <strong>${escapeHtml(formatMinutes(item.totalDelayMinutes))}</strong></div>`,
+            `<div>Average Delay: <strong>${escapeHtml(formatAverageDelay(item.averageDelay))}</strong></div>`,
+            `</div>`,
+          ].join('')
+        },
+      },
+      xAxis: {
+        type: 'value',
+        min: 0,
+        max: 100,
+        splitLine: {
+          lineStyle: {
+            color: COLOR_GRID,
+            type: 'dashed',
+          },
+        },
+        axisLabel: {
+          formatter: '{value}%',
+          color: COLOR_TEXT_SECONDARY,
+          fontSize: 11,
+        },
+      },
+      yAxis: {
+        type: 'category',
+        inverse: true,
+        data: categories,
+        axisLine: {
+          lineStyle: {
+            color: COLOR_GRID,
+          },
+        },
+        axisTick: {
+          show: false,
+        },
+        axisLabel: {
+          color: COLOR_TEXT_PRIMARY,
+          fontSize: 12,
+          fontWeight: 500,
+        },
+      },
+      series: [
+        {
+          name: 'Delay Rate',
+          type: 'bar',
+          barMaxWidth: 24,
+          data: seriesData,
+          cursor: 'pointer',
+        },
+      ],
+    }
+  }, [items, priorityRouteName, selectedRouteName])
+
+  const handleChartClick = useCallback((params) => {
+    if (
+      params?.componentType !== 'series' ||
+      typeof params?.dataIndex !== 'number'
+    ) {
+      return
+    }
+
+    const clickedItem = items[params.dataIndex]
+    if (clickedItem?.route) {
+      onSelectRoute?.(clickedItem.route)
+    }
+  }, [items, onSelectRoute])
+
+  if (items.length === 0) {
+    return null
+  }
+
+  const chartHeight = Math.max(240, items.length * 38 + 56)
+  const ariaLabel = priorityRouteName
+    ? `Horizontal bar chart comparing ${items.length} ranked directed routes by arrival delay rate. Priority route is ${priorityRouteName}.`
+    : `Horizontal bar chart comparing ${items.length} ranked directed routes by arrival delay rate.`
+
+  return (
+    <div
+      role="img"
+      aria-label={ariaLabel}
+      className="w-full min-w-0"
+    >
+      <EChart
+        option={option}
+        onClick={handleChartClick}
+        style={{ height: `${chartHeight}px` }}
+        className="w-full min-w-0"
+      />
+    </div>
+  )
+}
+

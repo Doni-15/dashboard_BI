@@ -99,3 +99,42 @@
  * - `npm run lint`, `npm test`, dan `npm run build` lulus tanpa error/warning.
  * - Tidak ada perubahan pada `src/sections/` atau modul fondasi.
  */
+
+import { Loader2 } from 'lucide-react'
+
+export default function LoadingState() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-[#F3F6F9] px-4 py-12 text-[#152B43]">
+      <div className="w-full max-w-md rounded-xl border border-[#DDE5ED] bg-white p-6 shadow-xs">
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex items-start gap-3"
+        >
+          <Loader2
+            className="mt-0.5 h-5 w-5 shrink-0 text-[#087F83] motion-safe:animate-spin"
+            aria-hidden="true"
+          />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-[#152B43]">
+              Loading NEXFORA flight delay dataset...
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-[#50657B]">
+              Validating runtime schema and preparing operational metrics.
+            </p>
+          </div>
+        </div>
+
+        <div
+          aria-hidden="true"
+          className="mt-5 space-y-2.5"
+        >
+          <div className="h-3 w-3/4 rounded bg-[#F3F6F9] motion-safe:animate-pulse" />
+          <div className="h-3 w-full rounded bg-[#F3F6F9] motion-safe:animate-pulse" />
+          <div className="h-3 w-2/3 rounded bg-[#F3F6F9] motion-safe:animate-pulse" />
+        </div>
+      </div>
+    </div>
+  )
+}
+
