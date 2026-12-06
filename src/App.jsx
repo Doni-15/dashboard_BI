@@ -14,487 +14,370 @@ import '@fontsource/inter/700.css'
  * 1. Data Foundation
  * 2. Analytics Engine
  * 3. Application State
- * 4. Dashboard Layout
- * 5. Dashboard Sections
- * 6. Komponen visual dan interaksi pengguna
+ * 4. Dashboard Layout (`src/layouts/`)
+ * 5. Dashboard Sections (`src/sections/`)
+ * 6. Komponen visual, filter, dan shared UI (`src/components/`)
  *
  * App hanya bertanggung jawab mengatur aliran data,
- * state, lifecycle, dan komposisi komponen dashboard.
+ * state, lifecycle, derived industry causes (`overallCauseAnalysis`),
+ * dan komposisi komponen dashboard.
  *
- * Seluruh perhitungan analitis telah disediakan
- * oleh fondasi dan tidak boleh diimplementasikan ulang.
+ * Seluruh perhitungan analitis telah disediakan oleh fondasi
+ * dan tidak boleh diimplementasikan ulang di App maupun UI.
+ *
+ * STATUS INTEGRASI SAAT HANDOVER
+ * ==============================
+ *
+ * - Fondasi (`data/`, `analytics/`, `hooks/`, `utils/`): SELESAI (45/45 test PASS).
+ * - Dashboard Sections (`src/sections/` — 8 file): TERIMPLEMENTASI dan
+ *   terverifikasi independen (Static 11/11 PASS, Browser Firefox 160.0 10/10 PASS).
+ * - Layouts, Charts, Filters, Shared UI (16 file): TODO CONTRACTS READY
+ *   (masih TODO-only; menunggu implementasi anggota tim).
+ * - Integrasi final pada `App.jsx` dan wiring `TODO(integrasi)` di 5 section:
+ *   BELUM DILAKUKAN. Dashboard belum berstatus Production Ready.
  *
  * REFERENSI IMPLEMENTASI
  * ======================
  *
- * - NEXFORA_Dashboard_Requirements.md
+ * - docs/REQUIREMENTS.md
  * - docs/ARCHITECTURE.md
  * - docs/DATA_CONTRACT.md
  * - docs/IMPLEMENTATION_PLAN.md
  * - docs/FRONTEND_INTEGRATION.md
+ * - docs/HANDOVER.md
+ * - docs/QA_CHECKLIST.md
  * - docs/desktop-airline.png
  */
 
 // ==================================================
-// TODO 01 — IMPORT APPLICATION HOOKS
+// TODO 01 — IMPORT REACT, HOOKS & ANALYTICS ENGINE
 // ==================================================
 //
-// Import hook yang telah disediakan:
+// Import kebutuhan utama pada level aplikasi:
 //
-// - useDashboardData dari ./hooks/useDashboardData.js
-// - useDashboardState dari ./hooks/useDashboardState.js
+// - { useMemo } dari 'react'
+// - { useDashboardData } dari './hooks/useDashboardData.js'
+// - { useDashboardState } dari './hooks/useDashboardState.js'
+// - { analyzeCauses } dari './analytics/causes.js'
 //
-// Kedua hook merupakan interface utama untuk mengakses
-// data, hasil analisis, dan state dashboard.
+// `useDashboardData` dan `useDashboardState` merupakan interface
+// utama untuk mengakses dataset, hasil analisis, dan state dashboard.
+//
+// `analyzeCauses` digunakan khusus di App untuk menghitung
+// `overallCauseAnalysis` pada cakupan seluruh dataset (mode ALL / FR-02),
+// karena `dashboard.causeAnalysis` pada Application State sengaja
+// dikhususkan untuk AQ-03 blok waktu terpilih dan bernilai `null` pada ALL.
 
 
 // ==================================================
 // TODO 02 — IMPORT LAYOUT COMPONENTS
 // ==================================================
 //
-// Import komponen setelah selesai diimplementasikan:
+// Import komponen setelah anggota tim menyelesaikan export valid:
 //
-// - DashboardLayout
-// - DashboardHeader
+// - DashboardLayout dari './layouts/DashboardLayout.jsx'
+// - DashboardHeader dari './layouts/DashboardHeader.jsx'
 //
-// Lokasi: ./layouts/
+// DashboardLayout menerima slot:
+// - header
+// - children
+// - methodology
 //
-// DashboardLayout bertanggung jawab terhadap struktur
-// halaman dan penempatan bagian-bagian dashboard.
-//
-// DashboardHeader bertanggung jawab terhadap identitas
-// aplikasi, periode data, dan pemilihan maskapai.
+// DashboardHeader menerima kontrak props wajib:
+// - period
+// - airline
+// - airlines
+// - onAirlineChange
+// Serta prop opsional integrasi:
+// - onReset (diteruskan dari `dashboard.reset`)
 
 
 // ==================================================
 // TODO 03 — IMPORT DASHBOARD SECTIONS
 // ==================================================
 //
-// Import:
+// Seluruh delapan file section pada `./sections/` sudah memiliki
+// default export yang valid. Import tiga entry section berikut di App:
 //
-// - IndustryOverview
-// - AirlineAnalysis
-// - MethodologyPanel
+// - IndustryOverview dari './sections/IndustryOverview.jsx'
+// - AirlineAnalysis dari './sections/AirlineAnalysis.jsx'
+// - MethodologyPanel dari './sections/MethodologyPanel.jsx'
 //
-// Lokasi: ./sections/
+// Pembagian cakupan:
+// - IndustryOverview digunakan ketika `dashboard.airline === 'ALL'`.
+// - AirlineAnalysis digunakan ketika `dashboard.airline !== 'ALL'`.
+// - MethodologyPanel selalu tersedia pada kedua mode melalui slot
+//   `methodology` di `DashboardLayout`.
 //
-// IndustryOverview digunakan ketika airline === 'ALL'.
+// AirlineAnalysis sudah menyusun dan meneruskan props/callback ke:
+// - OperationalSummary (`summary`)
+// - RouteAnalysisSection (`routeAnalysis`, `selectedRoute`, `config`, `onSelectRoute`)
+// - TimeAnalysisSection (`timeAnalysis`, `selectedBlock`, `selectedRoute`,
+//   `config`, `timeMetric`, `timeMetrics`, `onSelectBlock`, `onSelectMetric`)
+// - CauseAnalysisSection (`causeAnalysis`, `selectedRoute`, `selectedBlock`)
+// - DecisionSupportSection (`insight`, `airline`, `selectedRoute`, `selectedBlock`)
 //
-// AirlineAnalysis digunakan ketika pengguna memilih
-// satu reporting airline tertentu.
-//
-// AirlineAnalysis bertanggung jawab mengintegrasikan:
-//
-// - OperationalSummary
-// - RouteAnalysisSection
-// - TimeAnalysisSection
-// - CauseAnalysisSection
-// - DecisionSupportSection
-//
-// App tidak perlu mengatur detail chart atau komponen
-// internal dari setiap section secara langsung.
+// App tidak perlu menyusun komponen chart/filter internal milik
+// masing-masing section secara langsung.
 
 
 // ==================================================
 // TODO 04 — IMPORT LIFECYCLE COMPONENTS
 // ==================================================
 //
-// Import:
+// Import setelah anggota tim menyelesaikan export valid:
 //
-// - LoadingState
-// - ErrorState
+// - LoadingState dari './components/ui/LoadingState.jsx'
+// - ErrorState dari './components/ui/ErrorState.jsx'
 //
-// Lokasi: ./components/ui/
-//
-// Komponen ini digunakan untuk menangani lifecycle
-// pemuatan dataset sebelum dashboard ditampilkan.
+// Komponen ini menangani siklus pemuatan dataset sebelum
+// dashboard ditampilkan (termasuk saat proses retry).
 
 
 function App() {
   // ==================================================
-  // TODO 05 — INITIALIZE DATA LOADING
+  // TODO 05 — CALL ALL HOOKS UNCONDITIONALLY (TOP-LEVEL)
   // ==================================================
   //
-  // Inisialisasi:
+  // Seluruh React Hooks WAJIB dipanggil tanpa kondisi di bagian atas
+  // `App()`, sebelum conditional return `isLoading` atau `isError`:
   //
-  // const loader = useDashboardData()
+  // 1. Data lifecycle:
+  //    const loader = useDashboardData()
+  //    Menyediakan: status, data, error, isLoading, isReady, isError, retry()
   //
-  // Hook ini menyediakan:
+  // 2. Application state & derived analytics:
+  //    const dashboard = useDashboardState(loader.data)
+  //    Menyediakan:
+  //    - airline, airlines, summary
+  //    - selectedRoute, selectedBlock
+  //    - routeAnalysis, timeAnalysis, causeAnalysis, insight
+  //    - timeMetric, timeMetrics
+  //    - selectAirline(code), selectRoute(route), selectBlock(blockOrder),
+  //      selectTimeMetric(metric), reset()
   //
-  // - status
-  // - data
-  // - error
-  // - isLoading
-  // - isReady
-  // - isError
-  // - retry()
+  // 3. Derived overall cause analysis untuk IndustryOverview (FR-02):
+  //    const overallCauseAnalysis = useMemo(() => {
+  //      if (!loader.data) {
+  //        return null
+  //      }
   //
-  // Dataset dimuat melalui Data Foundation.
+  //      return analyzeCauses(loader.data.rows)
+  //    }, [loader.data])
   //
-  // Jangan melakukan fetch dataset secara manual
-  // atau mengulang proses parsing CSV di App.
+  // ATURAN PENTING:
+  // - Jangan memanggil `useMemo`, `useDashboardData`, atau `useDashboardState`
+  //   di bawah conditional return (`if (loader.isLoading)` / `if (loader.isError)`).
+  // - Wajib menyertakan guard `if (!loader.data) return null` karena saat
+  //   loading, error, atau retry berlangsung `loader.data` bernilai `null`.
+  // - Jangan melakukan fetch dataset manual, parsing CSV ulang, atau
+  //   membuat state filter independen di App.
 
 
   // ==================================================
-  // TODO 06 — INITIALIZE DASHBOARD STATE
+  // TODO 06 — HANDLE LOADING STATE
   // ==================================================
   //
-  // Inisialisasi:
+  // Ketika `loader.isLoading` bernilai `true`:
   //
-  // const dashboard = useDashboardState(loader.data)
+  // if (loader.isLoading) {
+  //   return <LoadingState />
+  // }
   //
-  // Hook ini menyediakan:
-  //
-  // - airline
-  // - airlines
-  // - summary
-  // - selectedRoute
-  // - selectedBlock
-  // - routeAnalysis
-  // - timeAnalysis
-  // - causeAnalysis
-  // - insight
-  // - timeMetric
-  // - timeMetrics
-  //
-  // Callback yang tersedia:
-  //
-  // - selectAirline(code)
-  // - selectRoute(route)
-  // - selectBlock(blockOrder)
-  // - selectTimeMetric(metric)
-  // - reset()
-  //
-  // Kedua hook wajib dipanggil tanpa kondisi,
-  // sebelum conditional return.
-  //
-  // Jangan membuat state maskapai, rute, blok waktu,
-  // atau metrik analisis secara terpisah di App.
+  // - `LoadingState` tidak membutuhkan props wajib.
+  // - Jangan mengakses `loader.data` atau properti hasil analisis yang
+  //   belum tersedia.
+  // - LoadingState juga tampil kembali saat `loader.retry()` dipicu.
 
 
   // ==================================================
-  // TODO 07 — HANDLE LOADING STATE
+  // TODO 07 — HANDLE ERROR STATE
   // ==================================================
   //
-  // Ketika loader.isLoading bernilai true:
+  // Ketika `loader.isError` bernilai `true` (atau `!loader.isReady || !loader.data`):
   //
-  // - Tampilkan LoadingState.
-  // - Jangan mengakses data yang belum tersedia.
-  // - Jangan menampilkan hasil analisis sebelumnya.
+  // if (loader.isError) {
+  //   return (
+  //     <ErrorState
+  //       error={loader.error}
+  //       onRetry={loader.retry}
+  //     />
+  //   )
+  // }
   //
-  // LoadingState juga digunakan ketika proses retry
-  // sedang berlangsung.
+  // - Teruskan `loader.error` (`Error | null`) dan `loader.retry` (`() => void`).
+  // - Pengguna harus dapat mencoba memuat ulang dataset tanpa refresh manual.
+  // - Jangan menyembunyikan error dengan menampilkan KPI bernilai nol palsu
+  //   atau data analisis dari pemuatan sebelumnya.
 
 
   // ==================================================
-  // TODO 08 — HANDLE ERROR STATE
+  // TODO 08 — PREPARE READY STATE CONTEXT
   // ==================================================
   //
-  // Ketika loader.isError bernilai true:
+  // Setelah `loader.isReady` bernilai `true` dan `loader.data` tersedia:
   //
-  // - Tampilkan ErrorState.
-  // - Teruskan loader.error sebagai informasi error.
-  // - Teruskan loader.retry sebagai callback retry.
+  // const { metadata, manifest, config } = loader.data
   //
-  // Pengguna harus dapat mencoba memuat ulang dataset
-  // tanpa melakukan refresh halaman secara manual.
-  //
-  // Jangan menyembunyikan error dengan menampilkan
-  // data kosong seolah-olah proses loading berhasil.
+  // - `metadata.period` diteruskan ke `DashboardHeader` dan `MethodologyPanel`.
+  // - `config` (`{ minRoute, minTime, topN }`) diteruskan ke `AirlineAnalysis`
+  //   dan `MethodologyPanel`.
+  // - `manifest` (grain, sourceRows, runtimeRows, schemaVersion) diteruskan
+  //   ke `MethodologyPanel`.
+  // - Jangan hardcode periode, daftar maskapai, atau angka threshold.
+  // - `selected_airline`, `selected_route`, dan `selected_block` dalam
+  //   `metadata` adalah referensi ekspor Colab, bukan default UI.
 
 
   // ==================================================
-  // TODO 09 — PREPARE READY STATE
+  // TODO 09 — INTEGRATE DASHBOARD LAYOUT & SLOTS
   // ==================================================
   //
-  // Setelah loader.isReady bernilai true,
-  // data berikut dapat digunakan:
+  // Susun halaman menggunakan `DashboardLayout` melalui tiga slot resmi:
   //
-  // - loader.data.metadata
-  // - loader.data.config
-  // - loader.data.manifest
-  // - dashboard
-  //
-  // Gunakan metadata untuk informasi periode dan
-  // sumber dataset.
-  //
-  // Gunakan config untuk threshold analisis:
-  //
-  // - minRoute
-  // - minTime
-  // - topN
-  //
-  // Jangan hardcode nilai konfigurasi maupun periode.
-  //
-  // selected_airline, selected_route, dan selected_block
-  // dalam metadata merupakan konteks referensi Colab,
-  // bukan pilihan default dashboard.
+  // return (
+  //   <DashboardLayout
+  //     header={
+  //       <DashboardHeader
+  //         period={metadata.period}
+  //         airline={dashboard.airline}
+  //         airlines={dashboard.airlines}
+  //         onAirlineChange={dashboard.selectAirline}
+  //         onReset={dashboard.reset}
+  //       />
+  //     }
+  //     methodology={
+  //       <MethodologyPanel
+  //         metadata={metadata}
+  //         manifest={manifest}
+  //         config={config}
+  //       />
+  //     }
+  //   >
+  //     {dashboard.airline === 'ALL' ? (
+  //       <IndustryOverview
+  //         summary={dashboard.summary}
+  //         overallCauseAnalysis={overallCauseAnalysis}
+  //       />
+  //     ) : (
+  //       <AirlineAnalysis
+  //         dashboard={dashboard}
+  //         config={config}
+  //       />
+  //     )}
+  //   </DashboardLayout>
+  // )
 
 
   // ==================================================
-  // TODO 10 — INTEGRATE DASHBOARD LAYOUT
+  // TODO 10 — VERIFY HEADER & RESET INTEGRATION
   // ==================================================
   //
-  // Gunakan DashboardLayout sebagai container utama.
-  //
-  // Struktur yang diharapkan:
-  //
-  // DashboardLayout
-  // ├── DashboardHeader
-  // ├── Main Content
-  // │   ├── IndustryOverview (ALL)
-  // │   └── AirlineAnalysis (Selected Airline)
-  // └── MethodologyPanel
-  //
-  // DashboardLayout bertanggung jawab terhadap:
-  //
-  // - Struktur halaman.
-  // - Lebar konten.
-  // - Spacing antarbagian.
-  // - Responsive layout.
-  // - Konsistensi visual.
-  //
-  // Detail styling mengikuti mockup dan requirements.
+  // - `DashboardHeader` mengintegrasikan `AirlineFilter` dan meneruskan
+  //   `airlines`, `airline`, dan `onAirlineChange`.
+  // - `onReset={dashboard.reset}` diteruskan agar tombol Reset pada header
+  //   mengembalikan state secara atomik ke:
+  //   - airline: 'ALL'
+  //   - route: null
+  //   - blockOrder: null
+  //   - timeMetric: 'rate'
+  // - Jangan membuat mekanisme reset manual di luar `dashboard.reset`.
 
 
   // ==================================================
-  // TODO 11 — INTEGRATE DASHBOARD HEADER
+  // TODO 11 — VERIFY INDUSTRY OVERVIEW (MODE ALL)
   // ==================================================
   //
-  // Teruskan props berikut ke DashboardHeader:
+  // Kondisi: `dashboard.airline === 'ALL'`
   //
-  // - period: loader.data.metadata.period
-  // - airline: dashboard.airline
-  // - airlines: dashboard.airlines
-  // - onAirlineChange: dashboard.selectAirline
+  // Props wajib `IndustryOverview`:
+  // - summary={dashboard.summary}
+  // - overallCauseAnalysis={overallCauseAnalysis}
   //
-  // DashboardHeader harus menyediakan identitas
-  // NEXFORA dan kontrol pemilihan maskapai.
-  //
-  // Pilihan maskapai berasal dari dataset aktual.
-  //
-  // Gunakan createAirlineOptions() dari airlines.js
-  // di dalam komponen AirlineFilter.
-  //
-  // Default aplikasi adalah All Airlines.
+  // Pastikan pada mode ALL:
+  // - Empat KPI industri dan denominator kedatangan valid tampil.
+  // - Kontribusi lima kategori penyebab keseluruhan menggunakan
+  //   `overallCauseAnalysis`, BUKAN `dashboard.causeAnalysis`.
+  // - AQ-01, AQ-02, AQ-03 spesifik maskapai serta rekomendasi operasional
+  //   TIDAK ditampilkan.
 
 
   // ==================================================
-  // TODO 12 — RENDER INDUSTRY OVERVIEW
+  // TODO 12 — VERIFY SELECTED AIRLINE ANALYSIS
   // ==================================================
   //
-  // Kondisi:
+  // Kondisi: `dashboard.airline !== 'ALL'`
   //
-  // dashboard.airline === 'ALL'
+  // Props wajib `AirlineAnalysis`:
+  // - dashboard={dashboard}
+  // - config={config}
   //
-  // Tampilkan IndustryOverview dengan props:
-  //
-  // - summary: dashboard.summary
-  //
-  // IndustryOverview memberikan gambaran umum
-  // performa industri penerbangan berdasarkan
-  // seluruh reporting airline dalam dataset.
-  //
-  // Gunakan indikator yang telah disepakati dalam
-  // functional requirements.
-  //
-  // Jangan tampilkan AQ-01, AQ-02, atau AQ-03
-  // ketika All Airlines sedang dipilih.
-  //
-  // Analisis mendalam hanya dilakukan ketika
-  // satu reporting airline dipilih.
+  // Alur cascade (`Select Airline → OperationalSummary → AQ-01 → AQ-02 →
+  // AQ-03 → Decision Support`) sudah dikelola secara atomik oleh
+  // `useDashboardState` dan diteruskan oleh `AirlineAnalysis`.
+  // Jangan menambahkan `useEffect` cascade manual di App.
 
 
   // ==================================================
-  // TODO 13 — RENDER SELECTED AIRLINE ANALYSIS
+  // TODO 13 — VERIFY METHODOLOGY PANEL (BOTH MODES)
   // ==================================================
   //
-  // Kondisi:
+  // Props wajib `MethodologyPanel`:
+  // - metadata={metadata}
+  // - manifest={manifest}
+  // - config={config}
   //
-  // dashboard.airline !== 'ALL'
-  //
-  // Tampilkan AirlineAnalysis dengan props:
-  //
-  // - dashboard: dashboard
-  // - config: loader.data.config
-  //
-  // AirlineAnalysis mengatur komposisi berikut:
-  //
-  // 1. OperationalSummary
-  //    Menampilkan enam KPI maskapai.
-  //
-  // 2. RouteAnalysisSection (AQ-01)
-  //    Menampilkan ranking rute berdasarkan delay rate.
-  //
-  // 3. TimeAnalysisSection (AQ-02)
-  //    Menampilkan empat blok waktu keberangkatan
-  //    berdasarkan rute yang sedang dipilih.
-  //
-  // 4. CauseAnalysisSection (AQ-03)
-  //    Menampilkan kontribusi penyebab keterlambatan
-  //    berdasarkan blok waktu yang sedang dipilih.
-  //
-  // 5. DecisionSupportSection
-  //    Menampilkan insight dan panduan investigasi
-  //    berdasarkan hasil Analytics Engine.
-  //
-  // Seluruh section menggunakan data dan callback
-  // yang telah disediakan oleh Application State.
+  // Panel tetap dapat dibuka/ditutup pada mode ALL maupun Selected Airline
+  // melalui native `<dialog>` tanpa mengubah filter atau konteks analisis.
 
 
   // ==================================================
-  // TODO 14 — PRESERVE CASCADING INTERACTION
+  // TODO 14 — COMPLETE SECTION WIRING AFTER TEAM COMPONENTS ARE READY
   // ==================================================
   //
-  // Alur interaksi dashboard:
+  // Sebelum menandai dashboard siap produksi, integrator wajib menyelesaikan
+  // seluruh `TODO(integrasi)` pada file `src/sections/` setelah 16 file pada
+  // `src/components/` dan `src/layouts/` memiliki export valid:
   //
-  // Select Airline
-  //       ↓
-  // Operational Summary
-  //       ↓
-  // AQ-01 — Route Ranking
-  //       ↓
-  // AQ-02 — Departure Time Analysis
-  //       ↓
-  // AQ-03 — Delay Cause Analysis
-  //       ↓
-  // Decision Support
+  // 1. Aktifkan import komponen shared UI, filters, dan charts pada section:
+  //    - `OperationalSummary.jsx`: ganti kartu inline dengan `KpiCard` + `InfoTooltip`.
+  //    - `IndustryOverview.jsx`: ganti kartu inline dengan `KpiCard`, sisipkan
+  //      `DelayCauseChart` di atas tabel aksesibel, adopsi `SectionHeader`,
+  //      `EmptyState`, dan `InfoTooltip`.
+  //    - `RouteAnalysisSection.jsx`: ganti `<select>` sementara dengan
+  //      `RouteFilter`, sisipkan `RouteRankingChart` di atas tabel ranking
+  //      aksesibel, adopsi `SectionHeader`, `EmptyState`, dan `InfoTooltip`.
+  //    - `TimeAnalysisSection.jsx`: ganti kontrol sementara dengan
+  //      `TimeMetricToggle` dan `TimeBlockFilter`, sisipkan `TimeBlockChart`
+  //      di atas tabel 4 blok kronologis aksesibel, adopsi `SectionHeader`,
+  //      `EmptyState`, dan `InfoTooltip`.
+  //    - `CauseAnalysisSection.jsx`: sisipkan `DelayCauseChart` di atas tabel
+  //      5 kategori aksesibel, adopsi `SectionHeader`, `EmptyState`, dan `InfoTooltip`.
+  //    - `DecisionSupportSection.jsx`: opsional adopsi `SectionHeader` / `EmptyState`.
   //
-  // Ketika maskapai berubah:
-  // - KPI diperbarui.
-  // - Rute prioritas dipilih otomatis.
-  // - Blok waktu prioritas dipilih otomatis.
-  // - Analisis penyebab diperbarui.
+  // 2. PERTAHANKAN alternatif tabel data aksesibel yang sudah tersedia di
+  //    `IndustryOverview`, `RouteAnalysisSection`, `TimeAnalysisSection`, dan
+  //    `CauseAnalysisSection` untuk memenuhi NFR-06 dan kriteria QA visualisasi
+  //    (alternatif tekstual/keyboard pendamping ECharts).
   //
-  // Ketika rute berubah:
-  // - Blok waktu prioritas dipilih kembali.
-  // - Analisis penyebab diperbarui.
+  // 3. Kontrol filter HTML sementara yang sudah digantikan oleh `RouteFilter`,
+  //    `TimeBlockFilter`, dan `TimeMetricToggle` tidak perlu diduplikasi.
   //
-  // Ketika blok waktu berubah:
-  // - Analisis penyebab dan insight diperbarui.
-  //
-  // Ketika metrik waktu berubah:
-  // - Hanya metrik visual AQ-02 yang berubah.
-  // - Prioritas rute dan blok tidak berubah.
-  //
-  // Seluruh mekanisme tersebut telah ditangani hook.
-  //
-  // App dan komponen hanya meneruskan interaksi
-  // pengguna melalui callback yang tersedia.
-  //
-  // Jangan mengimplementasikan cascade secara manual
-  // menggunakan useEffect tambahan.
-
-
-  // ==================================================
-  // TODO 15 — HANDLE ANALYTICAL EMPTY STATES
-  // ==================================================
-  //
-  // Pastikan setiap section dapat menangani:
-  //
-  // - Tidak ada rute eligible.
-  // - Tidak ada jadwal penerbangan.
-  // - Tidak ada valid arrival.
-  // - Blok waktu di bawah threshold.
-  // - Tidak ada blok waktu eligible.
-  // - Tidak ada penerbangan terlambat.
-  // - Tidak tersedia data penyebab keterlambatan.
-  //
-  // Jangan menyamakan kondisi tersebut.
-  //
-  // Nilai null berarti data tidak tersedia atau
-  // indikator tidak dapat dihitung.
-  //
-  // Nilai 0 merupakan nilai numerik yang valid.
-  //
-  // Jangan mengganti null menjadi 0 hanya agar
-  // chart dapat ditampilkan.
-  //
-  // Penanganan detail dilakukan oleh section dan
-  // EmptyState, bukan perhitungan tambahan di App.
-
-
-  // ==================================================
-  // TODO 16 — INTEGRATE METHODOLOGY PANEL
-  // ==================================================
-  //
-  // Tampilkan MethodologyPanel dengan props:
-  //
-  // - metadata: loader.data.metadata
-  // - manifest: loader.data.manifest
-  // - config: loader.data.config
-  //
-  // MethodologyPanel harus menjelaskan:
-  //
-  // - Sumber dataset.
-  // - Periode analisis.
-  // - Reporting airline.
-  // - Definisi rute berarah.
-  // - Granularitas data runtime.
-  // - Definisi keterlambatan minimal 15 menit.
-  // - Definisi dan denominator KPI.
-  // - Threshold eligibility.
-  // - Metode ranking.
-  // - Cause coverage.
-  // - Batasan interpretasi hasil.
-  //
-  // Informasi harus tersedia pada IndustryOverview
-  // maupun Selected Airline Analysis.
-  //
-  // Gunakan nilai aktual dari metadata dan config.
-
-
-  // ==================================================
-  // TODO 17 — INTEGRATE RESET FUNCTION
-  // ==================================================
-  //
-  // Jika kontrol reset disediakan dalam desain,
-  // gunakan dashboard.reset sebagai callback.
-  //
-  // Reset mengembalikan aplikasi ke:
-  //
-  // - Airline: ALL
-  // - Route: null
-  // - Block: null
-  // - Time metric: rate
-  //
-  // Jangan membuat mekanisme reset terpisah.
-
-
-  // ==================================================
-  // TODO 18 — FINALIZE DASHBOARD PRESENTATION
-  // ==================================================
-  //
-  // Pastikan seluruh komponen menggunakan:
-  //
-  // - React untuk komposisi dan interaksi.
-  // - Tailwind CSS untuk styling dan layout.
-  // - ECharts untuk visualisasi analitis.
-  // - Lucide React untuk ikon.
-  // - Inter sebagai font utama.
-  //
-  // Bahasa antarmuka menggunakan bahasa Inggris.
-  //
-  // Dokumentasi internal dan komentar kode boleh
-  // menggunakan bahasa Indonesia.
-  //
-  // Pastikan layout responsif dan kontrol dapat
-  // digunakan melalui keyboard.
-  //
-  // Jangan menginisialisasi instance ECharts di App.
-  // Lifecycle chart menjadi tanggung jawab EChart.jsx.
+  // 4. Jangan menginisialisasi instance ECharts di App atau di dalam section;
+  //    siklus hidup chart sepenuhnya menjadi tanggung jawab `EChart.jsx`.
 
 
   // ==================================================
   // TEMPORARY PLACEHOLDER
   // ==================================================
   //
-  // Tampilan sementara dipertahankan agar aplikasi
-  // tetap dapat dijalankan selama proses implementasi.
+  // Tampilan sementara dipertahankan agar aplikasi tetap
+  // dapat dibuild dan dijalankan selama komponen anggota tim
+  // pada `src/components/` dan `src/layouts/` masih dalam pengerjaan.
   //
-  // TODO: Ganti return berikut dengan komposisi
-  // dashboard final setelah seluruh komponen terkait
-  // selesai diimplementasikan.
+  // TODO: Ganti return berikut dengan komposisi `<DashboardLayout>` final
+  // hanya setelah seluruh komponen layout, lifecycle UI, charts, dan filters
+  // selesai diimplementasikan serta diintegrasikan.
   //
   // Jangan mengimpor komponen yang masih TODO-only.
 
@@ -513,45 +396,47 @@ function App() {
 export default App
 
 // ==================================================
-// FINAL ACCEPTANCE CHECKLIST
+// FINAL ACCEPTANCE & VERIFICATION CHECKLIST
 // ==================================================
 //
-// TODO: Selesaikan checklist sebelum dashboard
-// dinyatakan siap untuk deployment.
+// Jalankan seluruh verifikasi ini setelah integrasi final `App.jsx`
+// dan wiring komponen pada `src/sections/` selesai (lihat `docs/QA_CHECKLIST.md`):
 //
-// [ ] Dataset berhasil dimuat.
-// [ ] Loading state berfungsi.
-// [ ] Error state dan retry berfungsi.
-// [ ] Default All Airlines berfungsi.
-// [ ] Seluruh 14 maskapai dapat dipilih.
-// [ ] KPI konsisten dengan Analytics Engine.
-// [ ] Ranking AQ-01 sesuai hasil analisis.
-// [ ] Rute prioritas dipilih otomatis.
-// [ ] Pemilihan rute manual berfungsi.
-// [ ] AQ-02 menampilkan empat blok waktu.
-// [ ] Blok prioritas dipilih otomatis.
-// [ ] Pemilihan blok manual berfungsi.
-// [ ] Metric toggle berfungsi.
-// [ ] AQ-03 mengikuti blok terpilih.
-// [ ] Decision Support mengikuti scope analisis.
-// [ ] Empty state ditangani dengan benar.
-// [ ] Nilai null dan nol dibedakan.
-// [ ] MethodologyPanel tersedia.
-// [ ] Chart lifecycle dikelola dengan benar.
-// [ ] Responsive layout berfungsi.
-// [ ] Keyboard accessibility tersedia.
-// [ ] Seluruh foundation tests tetap PASS.
-// [ ] ESLint PASS.
-// [ ] Data validation PASS.
-// [ ] Production build PASS.
-// [ ] Production preview berhasil.
+// 1. Functional Verification:
+// [ ] Dataset runtime berhasil dimuat; `LoadingState` tampil saat loading & retry.
+// [ ] `ErrorState` tampil saat gagal muat/schema invalid; tombol `Retry` memuat ulang.
+// [ ] Default `All Airlines`: 539,747 flights, 14 airlines, 98,130 delayed,
+//     18.79% (denominator 522,269), overall causes (6,943,994 min, 100%), tanpa AQ.
+// [ ] Seluruh 14 maskapai dari dataset tersedia dan dapat dipilih melalui `AirlineFilter`.
+// [ ] `AA` otomatis: 6 KPI (75,088 / 72,082 / 13,860 / 19.23% / 1,109,966 min / 80.08 min),
+//     268 eligible routes, `EGE → DFW` (41.82%), `12:00–17:59` (56.67%),
+//     `Late Aircraft Delay` (849 min, 51.89%), `Security Delay` valid 0.00%, `Priority analysis`.
+// [ ] `AA` manual block `06:00–11:59`: 36.25%, `Carrier Delay` (60.89%), status `Selected analysis`
+//     (tidak salah dilabeli `Priority block`).
+// [ ] `AA` manual route `DFW → EGE`: AQ-02/AQ-03/DecisionSupport berubah, 6 KPI maskapai tetap.
+// [ ] `TimeMetricToggle` (`rate` / `count` / `impact`): hanya nilai visual AQ-02 berubah;
+//     blok prioritas tetap ditentukan oleh delay rate.
+// [ ] `G4` baseline (`minRoute=100`): 9,345 flights, KPI tampil, AQ-01 kosong,
+//     AQ-02 & AQ-03 unavailable, DecisionSupport tanpa rekomendasi.
+// [ ] `Reset` mengembalikan ALL, route=null, blockOrder=null, timeMetric='rate' tanpa stale data.
+// [ ] Nilai `0` valid dibedakan dari `null` (`N/A`); partial coverage & tied causes ditangani benar.
+// [ ] `MethodologyPanel` tersedia di kedua mode, memakai metadata/manifest/config dinamis,
+//     Escape menutup dialog dan mengembalikan fokus ke kontrol pembuka.
 //
-// Perintah verifikasi:
+// 2. Browser, Chart Lifecycle, Accessibility & Responsive Verification:
+// [ ] Uji nyata pada browser (Chromium & Firefox) termasuk React StrictMode.
+// [ ] `EChart` resize via ResizeObserver, cleanup listener & dispose tanpa duplicate instance.
+// [ ] Klik grafik `RouteRankingChart` & `TimeBlockChart` sinkron dengan filter & tabel aksesibel.
+// [ ] Alternatif tabel data & navigasi keyboard berfungsi penuh (focus-visible, kontras WCAG AA).
+// [ ] Uji responsivitas 360, 390, 768, 1024, 1280, 1440 px: 0 horizontal page overflow.
+// [ ] 0 browser console error dan 0 uncaught JS exception.
 //
-// npm run lint
-// npm test
-// npm run data:validate
-// npm run build
-// npm run preview
+// 3. Foundation & Build Regression Verification:
+// [ ] `npm run lint` PASS (0 errors, 0 warnings).
+// [ ] `npm test` PASS (seluruh 45 foundation tests tetap lulus).
+// [ ] `npm run data:validate` PASS.
+// [ ] `npm run build` PASS.
+// [ ] `npm run preview` terverifikasi melalui HTTP lokal.
+// [ ] `git diff --check` PASS.
 //
 // ==================================================
