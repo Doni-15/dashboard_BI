@@ -128,3 +128,57 @@
  * - `npm run lint`, `npm test`, dan `npm run build` lulus tanpa error/warning.
  * - Tidak ada perubahan pada `src/sections/` atau modul fondasi.
  */
+
+const METRIC_LABELS = Object.freeze({
+  rate: 'Delay Rate',
+  count: 'Delayed Flights',
+  impact: 'Delay Impact',
+})
+
+export default function TimeMetricToggle({
+  metrics,
+  value,
+  onChange,
+}) {
+  const items = Array.isArray(metrics) ? metrics : []
+
+  if (items.length === 0) {
+    return null
+  }
+
+  return (
+    <div
+      role="group"
+      aria-label="Departure time display metric"
+      className="inline-flex max-w-full flex-wrap rounded-lg border border-[#DDE5ED] bg-[#F3F6F9] p-1"
+    >
+      {items.map(metric => {
+        const isActive = metric === value
+        const label = Object.hasOwn(METRIC_LABELS, metric)
+          ? METRIC_LABELS[metric]
+          : String(metric)
+
+        return (
+          <button
+            key={metric}
+            type="button"
+            aria-pressed={isActive}
+            onClick={() => {
+              if (items.includes(metric)) {
+                onChange?.(metric)
+              }
+            }}
+            className={
+              isActive
+                ? 'min-h-9 rounded-md border border-[#DDE5ED] bg-white px-3 py-1.5 text-xs font-semibold text-[#152B43] shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F83]'
+                : 'min-h-9 rounded-md border border-transparent px-3 py-1.5 text-xs font-medium text-[#50657B] hover:text-[#152B43] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F83]'
+            }
+          >
+            {label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+

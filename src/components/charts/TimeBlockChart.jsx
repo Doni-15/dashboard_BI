@@ -193,3 +193,359 @@
  * - `npm run lint`, `npm test`, dan `npm run build` lulus tanpa error/warning.
  * - Tidak ada perubahan pada `src/sections/` atau modul fondasi.
  */
+
+import {
+  useCallback,
+  useMemo,
+} from 'react'
+
+import EChart from './EChart.jsx'
+import {
+  formatAverageDelay,
+  formatCount,
+  formatMinutes,
+  formatPercent,
+} from '../../utils/formatters.js'
+
+const COLOR_PRIORITY = '#AD650E'
+const COLOR_ELIGIBLE = '#087F83'
+const COLOR_BELOW_THRESHOLD = '#94A3B8'
+const COLOR_UNAVAILABLE_COUNT = '#CBD5E1'
+const COLOR_SELECTED_BORDER = '#142D46'
+const COLOR_TEXT_PRIMARY = '#152B43'
+const COLOR_TEXT_SECONDARY = '#50657B'
+const COLOR_GRID = '#DDE5ED'
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
+}
+
+function getStatusLabel(status) {
+  switch (status) {
+    case 'eligible':
+      return 'Eligible'
+    case 'below_threshold':
+      return 'Below threshold'
+    case 'no_valid_arrival':
+      return 'No valid arrivals'
+    case 'no_schedule':
+      return 'No schedule'
+    default:
+      return 'Unavailable'
+  }
+}
+
+function getMetricValue(block, metric) {
+  switch (metric) {
+    case 'count':
+      return typeof block.delayedFlights === 'number' ? block.delayedFlights : null
+    case 'impact':
+      return typeof block.totalDelayMinutes === 'number' ? block.totalDelayMinutes : null
+    case 'rate':
+    default:
+      return typeof block.delayRate === 'number' ? block.delayRate : null
+  }
+}
+
+function formatMetricValue(block, metric) {
+  if (metric === 'count') {
+    if (block.status === 'no_schedule') {
+      return '0 (no schedule)'
+    }
+    if (block.status === 'no_valid_arrival') {
+      return '0 (rate N/A)'
+    }
+    return formatCount(block.delayedFlights)
+  }
+
+  if (metric === 'impact') {
+    return formatMinutes(block.totalDelayMinutes)
+  }
+
+  return formatPercent(block.delayRate)
+}
+
+export default function TimeBlockChart({
+  blocks,
+  selectedBlock,
+  priorityBlock,
+  timeMetric,
+  onSelectBlock,
+}) {
+  const items = useMemo(
+    () => (Array.isArray(blocks) ? blocks : []),
+    [blocks],
+  )
+
+  const activeMetric =
+    timeMetric === 'count' || timeMetric === 'impact' ? timeMetric : 'rate'
+
+  // Jangan gunakan || karena blockOrder === 0 adalah indeks blok yang valid.
+  const priorityOrder =
+    typeof priorityBlock?.blockOrder === 'number'
+      ? priorityBlock.blockOrder
+      : null
+
+  const selectedOrder =
+    typeof selectedBlock?.blockOrder === 'number'
+      ? selectedBlock.blockOrder
+      : null
+
+  const option = useMemo(() => {
+    if (items.length === 0) {
+      return null
+    }
+
+    const categories = items.map(block => {
+      if (block.status === 'no_schedule') {
+        return `${block.block}\n(No schedule)`
+      }
+      if (block.status === 'no_valid_arrival') {
+        return `${block.block}\n(Rate N/A)`
+      }
+      return `${block.block}\n(n=${formatCount(block.validArrivals)})`
+    })
+
+    const seriesData = items.map(block => {
+      const isPriority =
+        typeof block.blockOrder === 'number' &&
+        block.blockOrder === priorityOrder
+      const isSelected =
+        typeof block.blockOrder === 'number' &&
+        block.blockOrder === selectedOrder
+      const isEligible = block.eligible === true
+
+      const numericValue = getMetricValue(block, activeMetric)
+      const displayValue = formatMetricValue(block, activeMetric)
+
+      let fillColor
+      let borderColor = 'transparent'
+      let borderWidth = 0
+      let borderType = 'solid'
+
+      if (!isEligible) {
+        fillColor =
+          block.status === 'below_threshold'
+            ? COLOR_BELOW_THRESHOLD
+            : COLOR_UNAVAILABLE_COUNT
+        borderColor = '#64748B'
+        borderWidth = numericValue !== null ? 1 : 0
+        borderType = 'dashed'
+      } else {
+        fillColor = isPriority ? COLOR_PRIORITY : COLOR_ELIGIBLE
+        if (isSelected) {
+          borderColor = COLOR_SELECTED_BORDER
+          borderWidth = 2.5
+        }
+      }
+
+      const tags = []
+      if (isPriority) tags.push('Priority')
+      if (isSelected) tags.push('Selected')
+      if (block.status === 'below_threshold') tags.push('Below min')
+
+      const labelText =
+        numericValue === null
+          ? 'N/A'
+          : tags.length > 0
+            ? `${displayValue}\n[${tags.join(' · ')}]`
+            : displayValue
+
+      return {
+        value: numericValue,
+        itemStyle: {
+          color: fillColor,
+          borderColor,
+          borderWidth,
+          borderType,
+          borderRadius: [4, 4, 0, 0],
+        },
+        label: {
+          show: true,
+          position: 'top',
+          formatter: () => labelText,
+          color: isSelected || isPriority ? COLOR_TEXT_PRIMARY : COLOR_TEXT_SECONDARY,
+          fontWeight: isSelected || isPriority ? 600 : 500,
+          fontSize: 11,
+          lineHeight: 14,
+          fontFamily: 'Inter, sans-serif',
+        },
+      }
+    })
+
+    const yAxisConfig =
+      activeMetric === 'rate'
+        ? {
+            type: 'value',
+            min: 0,
+            max: 100,
+            axisLabel: {
+              formatter: '{value}%',
+              color: COLOR_TEXT_SECONDARY,
+              fontSize: 11,
+            },
+          }
+        : {
+            type: 'value',
+            min: 0,
+            name: activeMetric === 'impact' ? 'Minutes' : 'Flights',
+            nameTextStyle: {
+              color: COLOR_TEXT_SECONDARY,
+              fontSize: 11,
+            },
+            axisLabel: {
+              formatter: val => formatCount(val),
+              color: COLOR_TEXT_SECONDARY,
+              fontSize: 11,
+            },
+          }
+
+    return {
+      textStyle: {
+        fontFamily: 'Inter, sans-serif',
+      },
+      grid: {
+        top: 44,
+        right: 16,
+        bottom: 24,
+        left: 16,
+        containLabel: true,
+      },
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: {
+          type: 'shadow',
+        },
+        backgroundColor: '#FFFFFF',
+        borderColor: COLOR_GRID,
+        borderWidth: 1,
+        textStyle: {
+          color: COLOR_TEXT_PRIMARY,
+          fontFamily: 'Inter, sans-serif',
+          fontSize: 12,
+        },
+        formatter: (params) => {
+          const first = Array.isArray(params) ? params[0] : params
+          const idx = first?.dataIndex
+          const block = typeof idx === 'number' ? items[idx] : null
+          if (!block) {
+            return ''
+          }
+
+          const isPriority =
+            typeof block.blockOrder === 'number' &&
+            block.blockOrder === priorityOrder
+          const isSelected =
+            typeof block.blockOrder === 'number' &&
+            block.blockOrder === selectedOrder
+
+          const badges = [getStatusLabel(block.status)]
+          if (isPriority) badges.push('Priority (by Delay Rate)')
+          if (isSelected) badges.push('Selected')
+
+          return [
+            `<div style="font-weight:600;color:${COLOR_TEXT_PRIMARY};">${escapeHtml(block.block)}</div>`,
+            `<div style="margin-top:2px;font-size:11px;font-weight:600;color:${isPriority ? COLOR_PRIORITY : COLOR_TEXT_SECONDARY};">${escapeHtml(badges.join(' · '))}</div>`,
+            `<div style="margin-top:6px;display:grid;gap:2px;font-variant-numeric:tabular-nums;">`,
+            `<div>Active Metric: <strong>${escapeHtml(formatMetricValue(block, activeMetric))}</strong></div>`,
+            `<div>Delay Rate: <strong>${escapeHtml(formatPercent(block.delayRate))}</strong></div>`,
+            `<div>Delayed Flights: <strong>${escapeHtml(formatCount(block.delayedFlights))}</strong></div>`,
+            `<div>Valid Arrivals: <strong>${escapeHtml(formatCount(block.validArrivals))}</strong></div>`,
+            `<div>Total Flights: <strong>${escapeHtml(formatCount(block.totalFlights))}</strong></div>`,
+            `<div>Delay Impact: <strong>${escapeHtml(formatMinutes(block.totalDelayMinutes))}</strong></div>`,
+            `<div>Average Delay: <strong>${escapeHtml(formatAverageDelay(block.averageDelay))}</strong></div>`,
+            `</div>`,
+          ].join('')
+        },
+      },
+      xAxis: {
+        type: 'category',
+        data: categories,
+        axisLine: {
+          lineStyle: {
+            color: COLOR_GRID,
+          },
+        },
+        axisTick: {
+          show: false,
+        },
+        axisLabel: {
+          color: COLOR_TEXT_PRIMARY,
+          fontSize: 11,
+          lineHeight: 15,
+          interval: 0,
+        },
+      },
+      yAxis: {
+        ...yAxisConfig,
+        splitLine: {
+          lineStyle: {
+            color: COLOR_GRID,
+            type: 'dashed',
+          },
+        },
+      },
+      series: [
+        {
+          name:
+            activeMetric === 'count'
+              ? 'Delayed Flights'
+              : activeMetric === 'impact'
+                ? 'Delay Impact'
+                : 'Delay Rate',
+          type: 'bar',
+          barMaxWidth: 48,
+          data: seriesData,
+        },
+      ],
+    }
+  }, [items, activeMetric, priorityOrder, selectedOrder])
+
+  const handleChartClick = useCallback((params) => {
+    if (
+      params?.componentType !== 'series' ||
+      typeof params?.dataIndex !== 'number'
+    ) {
+      return
+    }
+
+    const block = items[params.dataIndex]
+    if (block?.eligible === true && typeof block.blockOrder === 'number') {
+      onSelectBlock?.(block.blockOrder)
+    }
+  }, [items, onSelectBlock])
+
+  if (items.length === 0) {
+    return null
+  }
+
+  const eligibleCount = items.filter(block => block.eligible === true).length
+  const metricLabel =
+    activeMetric === 'count'
+      ? 'delayed flights count'
+      : activeMetric === 'impact'
+        ? 'total delay impact in minutes'
+        : 'arrival delay rate percentage'
+
+  const ariaLabel = `Vertical bar chart showing ${metricLabel} across four chronological departure time blocks. ${eligibleCount} of ${items.length} blocks are eligible.`
+
+  return (
+    <div
+      role="img"
+      aria-label={ariaLabel}
+      className="w-full min-w-0"
+    >
+      <EChart
+        option={option}
+        onClick={handleChartClick}
+        className="h-72 w-full min-w-0"
+      />
+    </div>
+  )
+}
+

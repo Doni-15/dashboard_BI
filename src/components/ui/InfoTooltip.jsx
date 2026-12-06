@@ -131,3 +131,108 @@
  * - `npm run lint`, `npm test`, dan `npm run build` lulus tanpa error/warning.
  * - Tidak ada perubahan pada `src/sections/` atau modul fondasi.
  */
+
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react'
+
+import { Info } from 'lucide-react'
+
+export default function InfoTooltip({
+  label,
+  children,
+}) {
+  const [isOpen, setIsOpen] = useState(false)
+  const [alignRight, setAlignRight] = useState(false)
+
+  const contentId = useId()
+  const containerRef = useRef(null)
+  const triggerRef = useRef(null)
+
+  const hasContent =
+    children !== null &&
+    children !== undefined &&
+    children !== false &&
+    children !== ''
+
+  useEffect(() => {
+    if (!isOpen) {
+      return undefined
+    }
+
+    const handlePointerDown = (event) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target)
+      ) {
+        setIsOpen(false)
+      }
+    }
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setIsOpen(false)
+        triggerRef.current?.focus()
+      }
+    }
+
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isOpen])
+
+  const handleToggle = () => {
+    if (!hasContent) {
+      return
+    }
+
+    if (!isOpen && triggerRef.current && typeof window !== 'undefined') {
+      const rect = triggerRef.current.getBoundingClientRect()
+      setAlignRight(rect.left > window.innerWidth / 2)
+    }
+
+    setIsOpen(prev => !prev)
+  }
+
+  return (
+    <span
+      ref={containerRef}
+      className="relative inline-flex items-center"
+    >
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-label={label || 'More information'}
+        aria-expanded={hasContent ? isOpen : false}
+        aria-controls={hasContent ? contentId : undefined}
+        onClick={handleToggle}
+        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[#50657B] transition-colors hover:bg-[#F3F6F9] hover:text-[#152B43] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F83]"
+      >
+        <Info className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
+
+      {isOpen && hasContent && (
+        <div
+          id={contentId}
+          role="region"
+          aria-label={label || 'Information details'}
+          className={
+            alignRight
+              ? 'absolute right-0 top-full z-30 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-lg border border-[#DDE5ED] bg-white p-3 text-left text-xs leading-relaxed text-[#152B43] shadow-lg'
+              : 'absolute left-0 top-full z-30 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-lg border border-[#DDE5ED] bg-white p-3 text-left text-xs leading-relaxed text-[#152B43] shadow-lg'
+          }
+        >
+          {children}
+        </div>
+      )}
+    </span>
+  )
+}
+

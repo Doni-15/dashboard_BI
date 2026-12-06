@@ -155,3 +155,108 @@
  * - `npm run lint`, `npm test`, dan `npm run build` lulus tanpa error/warning.
  * - Tidak ada perubahan pada `src/sections/` atau modul fondasi.
  */
+
+import {
+  useEffect,
+  useRef,
+} from 'react'
+
+import * as echarts from 'echarts'
+
+export default function EChart({
+  option,
+  onClick,
+  className,
+  ...rest
+}) {
+  const containerRef = useRef(null)
+  const chartRef = useRef(null)
+  const onClickRef = useRef(onClick)
+
+  useEffect(() => {
+    onClickRef.current = onClick
+  }, [onClick])
+
+  useEffect(() => {
+    const container = containerRef.current
+    if (!container) {
+      return undefined
+    }
+
+    const existing = echarts.getInstanceByDom(container)
+    const chart = existing ?? echarts.init(container)
+    chartRef.current = chart
+
+    const handleClick = (params) => {
+      onClickRef.current?.(params)
+    }
+
+    chart.on('click', handleClick)
+
+    let observer = null
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => {
+        const instance = chartRef.current
+        if (!instance || instance.isDisposed?.()) {
+          return
+        }
+
+        if (container.clientWidth > 0 && container.clientHeight > 0) {
+          instance.resize()
+        }
+      })
+      observer.observe(container)
+    }
+
+    return () => {
+      if (observer) {
+        observer.disconnect()
+      }
+
+      const instance = chartRef.current
+      if (instance && !instance.isDisposed?.()) {
+        instance.off('click', handleClick)
+        instance.dispose()
+      }
+
+      chartRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    const instance = chartRef.current
+    if (!instance || instance.isDisposed?.()) {
+      return
+    }
+
+    if (option === null || option === undefined) {
+      instance.clear()
+      return
+    }
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    const nextOption =
+      prefersReducedMotion && option.animation === undefined
+        ? { ...option, animation: false }
+        : option
+
+    instance.setOption(nextOption, { notMerge: true })
+  }, [option])
+
+  const resolvedClassName = className
+    ? `w-full min-w-0 ${className}`
+    : 'h-72 w-full min-w-0'
+
+  return (
+    <div
+      ref={containerRef}
+      className={resolvedClassName}
+      {...rest}
+    />
+  )
+}
+

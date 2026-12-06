@@ -159,3 +159,229 @@
  * - `npm run lint`, `npm test`, dan `npm run build` lulus tanpa error/warning.
  * - Tidak ada perubahan pada `src/sections/` atau modul fondasi.
  */
+
+import { useMemo } from 'react'
+
+import EChart from './EChart.jsx'
+import {
+  formatMinutes,
+  formatPercent,
+} from '../../utils/formatters.js'
+
+const COLOR_DOMINANT = '#AD650E'
+const COLOR_STANDARD = '#087F83'
+const COLOR_TEXT_PRIMARY = '#152B43'
+const COLOR_TEXT_SECONDARY = '#50657B'
+const COLOR_GRID = '#DDE5ED'
+const COLOR_TRACK = '#F3F6F9'
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
+}
+
+export default function DelayCauseChart({
+  causes,
+  dominantCauses,
+}) {
+  const items = useMemo(
+    () => (Array.isArray(causes) ? causes : []),
+    [causes],
+  )
+
+  const dominantKeys = useMemo(() => {
+    if (!Array.isArray(dominantCauses)) {
+      return new Set()
+    }
+    return new Set(dominantCauses.map(c => c?.key).filter(Boolean))
+  }, [dominantCauses])
+
+  const option = useMemo(() => {
+    if (items.length === 0) {
+      return null
+    }
+
+    const isTied = dominantKeys.size > 1
+    const categories = items.map(cause => cause.label)
+
+    const seriesData = items.map(cause => {
+      const hasValidContribution =
+        typeof cause.contribution === 'number' &&
+        Number.isFinite(cause.contribution)
+
+      const hasPositiveMinutes =
+        typeof cause.minutes === 'number' &&
+        Number.isFinite(cause.minutes) &&
+        cause.minutes > 0
+
+      const isDominant =
+        dominantKeys.has(cause.key) &&
+        hasValidContribution &&
+        hasPositiveMinutes
+
+      const dominantTag = isDominant
+        ? (isTied ? ' · Tied Dominant' : ' · Dominant')
+        : ''
+
+      const labelText = hasValidContribution
+        ? `${formatPercent(cause.contribution)} (${formatMinutes(cause.minutes)})${dominantTag}`
+        : 'N/A'
+
+      return {
+        value: hasValidContribution ? cause.contribution : null,
+        itemStyle: {
+          color: isDominant ? COLOR_DOMINANT : COLOR_STANDARD,
+          borderRadius: [0, 4, 4, 0],
+        },
+        label: {
+          show: true,
+          position: 'right',
+          formatter: () => labelText,
+          color: isDominant ? COLOR_TEXT_PRIMARY : COLOR_TEXT_SECONDARY,
+          fontWeight: isDominant ? 600 : 500,
+          fontSize: 11,
+          fontFamily: 'Inter, sans-serif',
+        },
+      }
+    })
+
+    return {
+      textStyle: {
+        fontFamily: 'Inter, sans-serif',
+      },
+      grid: {
+        top: 12,
+        right: 184,
+        bottom: 24,
+        left: 12,
+        containLabel: true,
+      },
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: {
+          type: 'shadow',
+        },
+        backgroundColor: '#FFFFFF',
+        borderColor: COLOR_GRID,
+        borderWidth: 1,
+        textStyle: {
+          color: COLOR_TEXT_PRIMARY,
+          fontFamily: 'Inter, sans-serif',
+          fontSize: 12,
+        },
+        formatter: (params) => {
+          const first = Array.isArray(params) ? params[0] : params
+          const idx = first?.dataIndex
+          const cause = typeof idx === 'number' ? items[idx] : null
+          if (!cause) {
+            return ''
+          }
+
+          const hasValid =
+            typeof cause.contribution === 'number' &&
+            typeof cause.minutes === 'number'
+          const isDominant =
+            dominantKeys.has(cause.key) &&
+            hasValid &&
+            cause.minutes > 0
+
+          const badgeText = isDominant
+            ? (isTied ? 'Tied Dominant' : 'Dominant')
+            : ''
+
+          const statusLine = badgeText
+            ? `<div style="margin-top:2px;font-size:11px;font-weight:600;color:${COLOR_DOMINANT};">${badgeText}</div>`
+            : ''
+
+          return [
+            `<div style="font-weight:600;color:${COLOR_TEXT_PRIMARY};">${escapeHtml(cause.label)}</div>`,
+            statusLine,
+            `<div style="margin-top:6px;display:grid;gap:2px;font-variant-numeric:tabular-nums;">`,
+            `<div>Contribution: <strong>${escapeHtml(formatPercent(cause.contribution))}</strong></div>`,
+            `<div>Recorded Minutes: <strong>${escapeHtml(formatMinutes(cause.minutes))}</strong></div>`,
+            `</div>`,
+          ].join('')
+        },
+      },
+      xAxis: {
+        type: 'value',
+        min: 0,
+        max: 100,
+        splitLine: {
+          lineStyle: {
+            color: COLOR_GRID,
+            type: 'dashed',
+          },
+        },
+        axisLabel: {
+          formatter: '{value}%',
+          color: COLOR_TEXT_SECONDARY,
+          fontSize: 11,
+        },
+      },
+      yAxis: {
+        type: 'category',
+        inverse: true,
+        data: categories,
+        axisLine: {
+          lineStyle: {
+            color: COLOR_GRID,
+          },
+        },
+        axisTick: {
+          show: false,
+        },
+        axisLabel: {
+          color: COLOR_TEXT_PRIMARY,
+          fontSize: 12,
+          fontWeight: 500,
+        },
+      },
+      series: [
+        {
+          name: 'Cause Contribution',
+          type: 'bar',
+          barMaxWidth: 22,
+          showBackground: true,
+          backgroundStyle: {
+            color: COLOR_TRACK,
+            borderColor: COLOR_GRID,
+            borderWidth: 1,
+            borderRadius: [0, 4, 4, 0],
+          },
+          data: seriesData,
+        },
+      ],
+    }
+  }, [items, dominantKeys])
+
+  if (items.length === 0) {
+    return null
+  }
+
+  const dominantNames = items
+    .filter(c => dominantKeys.has(c.key) && typeof c.minutes === 'number' && c.minutes > 0)
+    .map(c => c.label)
+
+  const ariaLabel = dominantNames.length > 0
+    ? `Horizontal bar chart of recorded delay cause contributions across ${items.length} categories. Dominant cause: ${dominantNames.join(', ')}.`
+    : `Horizontal bar chart of recorded delay cause contributions across ${items.length} categories.`
+
+  return (
+    <div
+      role="img"
+      aria-label={ariaLabel}
+      className="w-full min-w-0"
+    >
+      <EChart
+        option={option}
+        className="h-64 w-full min-w-0"
+      />
+    </div>
+  )
+}
+

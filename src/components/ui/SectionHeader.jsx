@@ -125,3 +125,47 @@
  * - `npm run lint`, `npm test`, dan `npm run build` lulus tanpa error/warning.
  * - Tidak ada perubahan pada `src/sections/` atau modul fondasi.
  */
+
+export default function SectionHeader({
+  title,
+  description,
+  children,
+  id,
+  as = 'h2',
+}) {
+  const Heading = as === 'h3' ? 'h3' : 'h2'
+  const hasDescription =
+    description !== null &&
+    description !== undefined &&
+    description !== ''
+  const hasChildren =
+    children !== null &&
+    children !== undefined &&
+    children !== false
+
+  return (
+    <header className="flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0 flex-1">
+        <Heading
+          id={id}
+          className="break-words text-lg font-semibold text-[#152B43]"
+        >
+          {title}
+        </Heading>
+
+        {hasDescription && (
+          <div className="mt-1 break-words text-sm text-[#50657B]">
+            {description}
+          </div>
+        )}
+      </div>
+
+      {hasChildren && (
+        <div className="flex flex-wrap items-center gap-2">
+          {children}
+        </div>
+      )}
+    </header>
+  )
+}
+
