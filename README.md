@@ -17,11 +17,11 @@ Analisis bersifat deskriptif dan diagnostik terhadap snapshot Januari 2025. Apli
 | Data preparation, validasi dan rekonsiliasi | Selesai |
 | Analytics Engine, Application State, React Hooks, utilitas | Tersedia; pengujian fondasi lulus |
 | Pengujian otomatis dan kesetaraan CSV Colab | 45/45 lulus, termasuk 4 pengujian referensi |
-| Kerangka komponen frontend | 24 file TODO tersedia |
+| Kerangka komponen frontend | Komponen UI, filter dan grafik tersedia; pemasangan pada section masih TODO |
 | Dashboard, grafik, responsivitas dan QA akhir | Dalam pengembangan |
 | Deployment | Belum dilakukan |
 
-Bukti terakhir pada lingkungan pengembang: `npm ci`, lint, pengujian, validasi data, dan build berhasil. Halaman `App.jsx` saat ini merupakan placeholder dengan arahan integrasi; keberhasilan build belum berarti dashboard final telah tersedia.
+Bukti terakhir pada lingkungan pengembang: `npm ci`, lint, pengujian, validasi data, dan build berhasil. `App.jsx` sudah merangkai `DashboardLayout`, `DashboardHeader`, sections, dan `MethodologyPanel` dengan data runtime; sisa pekerjaan adalah memasang grafik serta komponen UI bersama yang masih ditandai `TODO(integrasi)` di dalam `src/sections/`.
 
 ## Fitur yang dituju
 
@@ -56,7 +56,7 @@ npm ci
 npm run dev
 ```
 
-Buka alamat lokal yang ditampilkan Vite. Pada tahap handover, halaman awal masih berupa placeholder. Dataset runtime dan file referensi sudah disediakan dalam repository; tidak perlu mengunduh dataset BTS untuk menjalankan proyek.
+Buka alamat lokal yang ditampilkan Vite. Halaman awal merangkai dashboard dari dataset runtime di `public/data/`; pemasangan grafik dan komponen UI bersama pada section masih dalam pengerjaan. Dataset runtime dan file referensi sudah disediakan dalam repository; tidak perlu mengunduh dataset BTS untuk menjalankan proyek.
 
 | Perintah | Kegunaan |
 | --- | --- |

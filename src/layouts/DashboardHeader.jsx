@@ -6,18 +6,9 @@
  * yang hanya memanggil `onReset()` milik Application State.
  */
 
-import { useId } from 'react'
 import { Calendar, Plane, RotateCcw } from 'lucide-react'
 
-import { createAirlineOptions } from '../utils/airlines.js'
-
-// `import.meta.glob` eager dipakai agar modul TODO milik paket kerja lain
-// (belum memiliki export) tidak menggagalkan build dan tidak memunculkan
-// peringatan import yang tidak terdefinisi.
-const airlineFilterModules = import.meta.glob(
-  '../components/filters/AirlineFilter.jsx',
-  { eager: true },
-)
+import AirlineFilter from '../components/filters/AirlineFilter.jsx'
 
 const MONTH_NAMES = [
   'January',
@@ -57,48 +48,6 @@ function formatPeriod(period) {
 
   return monthName ? `${monthName} ${match[1]}` : trimmed
 }
-
-/**
- * Fallback sementara selama `components/filters/AirlineFilter.jsx` (paket kerja
- * lain) belum mengekspor komponen default. Begitu export tersedia, komponen
- * asli otomatis dipakai tanpa perubahan pada file ini.
- */
-function AirlineFilterFallback({ airlines, value, onChange }) {
-  const selectId = useId()
-  const options = createAirlineOptions(airlines ?? [])
-
-  return (
-    <div className="flex w-full min-w-0 flex-col gap-1 sm:w-auto">
-      <label
-        htmlFor={selectId}
-        className="text-xs font-medium text-[#50657B]"
-      >
-        Reporting Airline
-      </label>
-
-      <select
-        id={selectId}
-        value={value ?? 'ALL'}
-        onChange={event => onChange?.(event.target.value)}
-        className="min-h-11 w-full min-w-0 rounded-lg border border-[#DDE5ED] bg-white px-3 py-2 text-sm text-[#152B43] transition-colors hover:border-[#087F83] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F83] sm:w-64"
-      >
-        {options.map(option => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </div>
-  )
-}
-
-const AirlineFilterModule =
-  airlineFilterModules['../components/filters/AirlineFilter.jsx'] ?? {}
-
-const AirlineFilter =
-  typeof AirlineFilterModule.default === 'function'
-    ? AirlineFilterModule.default
-    : AirlineFilterFallback
 
 export default function DashboardHeader({
   period,
