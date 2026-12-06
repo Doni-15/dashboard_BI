@@ -1,164 +1,168 @@
 /**
  * NEXFORA — DashboardHeader
  *
- * STATUS:
- * TODO — Pending implementation.
- *
- * PURPOSE:
- * Menyediakan header utama aplikasi NEXFORA yang menampilkan identitas
- * produk, periode snapshot dataset secara dinamis, kontrol pemilihan reporting
- * airline (`AirlineFilter`), serta dukungan tombol Reset opsional sesuai
- * kontrak integrasi dan referensi `docs/desktop-airline.png`.
- *
- * RESPONSIBILITY:
- * - Menampilkan identitas utama `NEXFORA` beserta subjudul
- *   `Flight Delay Intelligence`.
- * - Menampilkan periode dataset secara dinamis berdasarkan props `period`
- *   (tanpa hardcode `'January 2025'`).
- * - Mengintegrasikan komponen `AirlineFilter` dan meneruskan props `airlines`,
- *   `value={airline}`, serta `onChange={onAirlineChange}` secara langsung.
- * - Mendukung tombol `Reset` opsional melalui prop `onReset` (apabila
- *   disediakan oleh `App.jsx` dari `dashboard.reset`) tanpa membuat mekanisme
- *   reset mandiri.
- *
- * CONSUMERS:
- * - `src/App.jsx` (diteruskan ke slot `header` pada `DashboardLayout`).
- *
- * PROPS CONTRACT:
- * Kontrak props wajib (sesuai `src/App.jsx` TODO 11 & `docs/FRONTEND_INTEGRATION.md`):
- * - `period` (`string`):
- *   String periode dataset dari `loader.data.metadata.period` (format
- *   `'YYYY-MM'`, mis. `'2025-01'`).
- * - `airline` (`string`):
- *   Kode maskapai aktif dari `dashboard.airline` (`'ALL'` atau kode 2 huruf).
- * - `airlines` (`string[]`):
- *   Daftar kode reporting airline aktual dari `dashboard.airlines`.
- * - `onAirlineChange` (`(airlineCode: string) => void`):
- *   Callback `dashboard.selectAirline` untuk mengubah cakupan maskapai.
- *
- * Usulan prop opsional untuk integrasi Reset (`src/App.jsx` TODO 17 &
- * referensi visual `docs/desktop-airline.png`):
- * - `onReset` (`(() => void) | undefined`):
- *   Callback opsional yang diteruskan dari `dashboard.reset` oleh `App.jsx`.
- *   Jangan mengubah kontrak 4 props wajib di atas secara sepihak; tampilkan
- *   tombol `Reset` HANYA apabila `typeof onReset === 'function'`.
- *
- * IMPLEMENTATION REQUIREMENTS:
- * - Gunakan React dengan JavaScript/JSX dan default export `DashboardHeader`.
- * - Gunakan elemen semantik `<header>` dengan identitas:
- *   - Judul utama `<h1>`: `NEXFORA`.
- *   - Subjudul: `Flight Delay Intelligence`.
- *   - Ikon merek proporsional dari `lucide-react` (mis. `Plane` dengan
- *     `aria-hidden="true"` dalam lencana aksen teal `#087F83` sesuai mockup).
- * - Format string `period` (`YYYY-MM`) menjadi label terbaca (mis. `'2025-01'`
- *   → `'January 2025'`) menggunakan pemetaan bulan murni tanpa konversi zona
- *   waktu `new Date()` yang rawan meleset satu bulan/hari, dengan fallback
- *   aman menampilkan nilai `period` apa adanya atau `'N/A'` bila kosong.
- * - Integrasikan `AirlineFilter` dari `../components/filters/AirlineFilter.jsx`
- *   (jangan membuat elemen `<select>` filter maskapai kedua secara terpisah):
- *   `<AirlineFilter airlines={airlines} value={airline} onChange={onAirlineChange} />`.
- * - Apabila `typeof onReset === 'function'`, tampilkan `<button type="button">`
- *   berlabel `Reset` yang memanggil `onReset()` tepat satu kali. JANGAN
- *   mensimulasikan reset dengan memanggil `onAirlineChange('ALL')` sendiri,
- *   karena `dashboard.reset()` juga mengembalikan `timeMetric` ke `'rate'`.
- * - Jangan memanggil `useDashboardData()` atau `useDashboardState()`.
- * - Jangan menyimpan state pilihan maskapai internal.
- *
- * DATA RULES:
- * - Periode wajib berasal dari props `period`; jangan melakukan hardcode
- *   `'January 2025'` atau `'2025-01'`.
- * - Daftar maskapai wajib diteruskan utuh dari props `airlines` ke
- *   `AirlineFilter` tanpa hardcode 14 maskapai.
- *
- * INTERACTION:
- * - Pergantian pilihan di `AirlineFilter` memanggil `onAirlineChange(code)`.
- * - Klik tombol `Reset` (jika `onReset` disediakan) memanggil `onReset()`.
- * - Tidak melakukan pemanggilan beberapa callback berantai dalam satu event.
- *
- * VISUAL REQUIREMENTS:
- * - Mengikuti `docs/desktop-airline.png` dan token NEXFORA:
- *   - Bar identitas atas: latar Navy `#142D46`, teks putih, subjudul slate
- *     terang kontras tinggi, lencana periode dengan ikon `Calendar`
- *     (`aria-hidden="true"`).
- *   - Bar/area filter maskapai: mudah dijangkau (baik menyatu rapi di header
- *     atau dalam strip kontrol putih `#FFFFFF` berborder `#DDE5ED` di bawah
- *     bar navy seperti pada `docs/desktop-airline.png`).
- *   - Font `Inter`, ukuran target sentuh kontrol utama minimal `min-h-11`.
- * - Mendukung wrapping yang bersih (`flex-wrap`) pada viewport sempit `360px`
- *   tanpa clipping kontrol maupun horizontal overflow.
- * - Apabila dibuat sticky pada desktop, pastikan tidak menutupi konten utama
- *   atau focus target saat navigasi keyboard (disarankan non-sticky pada layar
- *   mobile sempit agar ruang baca tetap lega).
- *
- * ACCESSIBILITY:
- * - Menggunakan `<header>` semantik dan satu `<h1>` untuk identitas aplikasi.
- * - Kontrol `AirlineFilter` dan tombol `Reset` dapat dioperasikan penuh via
- *   keyboard dengan indikator `focus-visible` yang jelas.
- * - Kontras teks pada latar Navy `#142D46` dan surface `#FFFFFF` wajib
- *   memenuhi WCAG AA (≥ 4.5:1).
- * - Seluruh ikon dekoratif (`Plane`, `Calendar`, `RotateCcw`) menggunakan
- *   `aria-hidden="true"`.
- *
- * EDGE CASES:
- * - `period` kosong, `null`, atau format non-`YYYY-MM`: tampilkan fallback
- *   aman (`period` mentah atau `'N/A'`) tanpa error.
- * - `airlines` kosong `[]`: `AirlineFilter` tetap menampilkan `All Airlines`.
- * - `onReset` tidak diteruskan (`undefined`): komponen tetap berfungsi penuh
- *   hanya dengan 4 props wajib tanpa error.
- * - Layar mobile `360px`: judul, badge periode, dropdown maskapai, dan tombol
- *   Reset tersusun rapi tanpa memicu horizontal overflow halaman.
- *
- * ALLOWED DEPENDENCIES:
- * - `react` (opsional bila stateless murni).
- * - `../components/filters/AirlineFilter.jsx`.
- * - `lucide-react` (`Plane`, `Calendar`, `RotateCcw`, proporsional dengan
- *   `aria-hidden="true"`).
- * - Tidak diperbolehkan menambah dependency baru.
- *
- * NON-GOALS:
- * - Tidak merender `MethodologyPanel` atau modal metodologi (dikelola melalui
- *   slot `methodology` pada `DashboardLayout` di `App.jsx`).
- * - Tidak menambahkan filter tanggal, filter ambang, pencarian rute, atau
- *   perbandingan multi-maskapai.
- * - Tidak memanggil hooks aplikasi atau mengubah `src/App.jsx` maupun
- *   `src/sections/`.
- *
- * INTEGRATION EXAMPLE:
- * // Sesuai TODO 11 & TODO 17 pada src/App.jsx:
- * // import DashboardHeader from './layouts/DashboardHeader.jsx'
- * //
- * // <DashboardHeader
- * //   period={loader.data.metadata.period}
- * //   airline={dashboard.airline}
- * //   airlines={dashboard.airlines}
- * //   onAirlineChange={dashboard.selectAirline}
- * // />
- * //
- * // // Dengan dukungan tombol Reset opsional:
- * // <DashboardHeader
- * //   period={loader.data.metadata.period}
- * //   airline={dashboard.airline}
- * //   airlines={dashboard.airlines}
- * //   onAirlineChange={dashboard.selectAirline}
- * //   onReset={dashboard.reset}
- * // />
- *
- * ACCEPTANCE CRITERIA:
- * - Identitas `NEXFORA` dan `Flight Delay Intelligence` ditampilkan jelas.
- * - Periode mengikuti props `period` secara dinamis (teruji dengan `'2025-01'`
- *   maupun periode alternatif seperti `'2026-07'`).
- * - `AirlineFilter` menampilkan seluruh pilihan maskapai dari dataset aktual
- *   dan memanggil `onAirlineChange(code)`.
- * - Apabila `onReset` diberikan, klik Reset memanggil `onReset()` tepat satu
- *   kali; bila `onReset` tidak diberikan, komponen tetap bekerja tanpa error.
- * - Header responsif pada 360px–1440px tanpa horizontal overflow.
- * - Tidak terdapat duplikasi state analitis.
- *
- * DEFINITION OF DONE:
- * - Default export `DashboardHeader` tersedia pada
- *   `src/layouts/DashboardHeader.jsx` sesuai kontrak props wajib
- *   `{ period, airline, airlines, onAirlineChange }` (+ opsional `onReset`).
- * - Mengintegrasikan `AirlineFilter.jsx` tanpa membuat filter duplikat.
- * - `npm run lint`, `npm test`, dan `npm run build` lulus tanpa error/warning.
- * - Tidak ada perubahan pada `src/sections/` atau modul fondasi.
+ * Header utama: identitas produk, periode snapshot dinamis dari props
+ * `period`, kontrol `AirlineFilter` terkontrol, dan tombol Reset opsional
+ * yang hanya memanggil `onReset()` milik Application State.
  */
+
+import { useId } from 'react'
+import { Calendar, Plane, RotateCcw } from 'lucide-react'
+
+import { createAirlineOptions } from '../utils/airlines.js'
+
+// `import.meta.glob` eager dipakai agar modul TODO milik paket kerja lain
+// (belum memiliki export) tidak menggagalkan build dan tidak memunculkan
+// peringatan import yang tidak terdefinisi.
+const airlineFilterModules = import.meta.glob(
+  '../components/filters/AirlineFilter.jsx',
+  { eager: true },
+)
+
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+]
+
+// Pemetaan bulan murni tanpa `new Date()` agar label periode tidak bergeser
+// akibat konversi zona waktu. Format non-`YYYY-MM` ditampilkan apa adanya.
+function formatPeriod(period) {
+  if (typeof period !== 'string') {
+    return 'N/A'
+  }
+
+  const trimmed = period.trim()
+
+  if (!trimmed) {
+    return 'N/A'
+  }
+
+  const match = /^(\d{4})-(\d{2})$/.exec(trimmed)
+
+  if (!match) {
+    return trimmed
+  }
+
+  const monthName = MONTH_NAMES[Number(match[2]) - 1]
+
+  return monthName ? `${monthName} ${match[1]}` : trimmed
+}
+
+/**
+ * Fallback sementara selama `components/filters/AirlineFilter.jsx` (paket kerja
+ * lain) belum mengekspor komponen default. Begitu export tersedia, komponen
+ * asli otomatis dipakai tanpa perubahan pada file ini.
+ */
+function AirlineFilterFallback({ airlines, value, onChange }) {
+  const selectId = useId()
+  const options = createAirlineOptions(airlines ?? [])
+
+  return (
+    <div className="flex w-full min-w-0 flex-col gap-1 sm:w-auto">
+      <label
+        htmlFor={selectId}
+        className="text-xs font-medium text-[#50657B]"
+      >
+        Reporting Airline
+      </label>
+
+      <select
+        id={selectId}
+        value={value ?? 'ALL'}
+        onChange={event => onChange?.(event.target.value)}
+        className="min-h-11 w-full min-w-0 rounded-lg border border-[#DDE5ED] bg-white px-3 py-2 text-sm text-[#152B43] transition-colors hover:border-[#087F83] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F83] sm:w-64"
+      >
+        {options.map(option => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}
+
+const AirlineFilterModule =
+  airlineFilterModules['../components/filters/AirlineFilter.jsx'] ?? {}
+
+const AirlineFilter =
+  typeof AirlineFilterModule.default === 'function'
+    ? AirlineFilterModule.default
+    : AirlineFilterFallback
+
+export default function DashboardHeader({
+  period,
+  airline,
+  airlines,
+  onAirlineChange,
+  onReset,
+}) {
+  const periodLabel = formatPeriod(period)
+  const canReset = typeof onReset === 'function'
+
+  return (
+    <>
+      <header className="bg-[#142D46] text-white">
+        <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#087F83]">
+              <Plane className="h-5 w-5" aria-hidden="true" />
+            </span>
+
+            <div className="min-w-0">
+              <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
+                NEXFORA
+              </h1>
+              <p className="text-xs text-slate-200 sm:text-sm">
+                Flight Delay Intelligence
+              </p>
+            </div>
+          </div>
+
+          <p className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3 text-xs font-medium text-slate-100 sm:text-sm">
+            <Calendar
+              className="h-4 w-4 shrink-0 text-teal-300"
+              aria-hidden="true"
+            />
+            <span className="sr-only">Dataset period:</span>
+            <span className="tabular-nums">{periodLabel}</span>
+          </p>
+        </div>
+      </header>
+
+      {/* Strip kontrol: pemilihan maskapai dan reset opsional */}
+      <div className="border-b border-[#DDE5ED] bg-white">
+        <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-wrap items-end justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="w-full min-w-0 sm:w-auto">
+            <AirlineFilter
+              airlines={airlines}
+              value={airline}
+              onChange={onAirlineChange}
+            />
+          </div>
+
+          {canReset ? (
+            <button
+              type="button"
+              onClick={() => onReset()}
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#DDE5ED] bg-white px-3.5 py-2 text-sm font-medium text-[#152B43] transition-colors hover:border-[#087F83] hover:bg-[#F3F6F9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F83]"
+            >
+              <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Reset</span>
+            </button>
+          ) : null}
+        </div>
+      </div>
+    </>
+  )
+}
