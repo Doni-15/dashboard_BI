@@ -10,24 +10,21 @@ Analisis bersifat deskriptif dan diagnostik terhadap snapshot Januari 2025. Apli
 
 ## Status pengembangan
 
-**Fondasi terverifikasi — implementasi antarmuka dalam tahap pengembangan.**
+**Dashboard interaktif tersedia untuk snapshot Januari 2025.**
 
 | Bagian | Status |
 | --- | --- |
 | Data preparation, validasi dan rekonsiliasi | Selesai |
 | Analytics Engine, Application State, React Hooks, utilitas | Tersedia; pengujian fondasi lulus |
-| Pengujian otomatis dan kesetaraan CSV Colab | 45/45 lulus, termasuk 4 pengujian referensi |
-| Kerangka komponen frontend | Komponen UI, filter dan grafik tersedia; pemasangan pada section masih TODO |
-| Dashboard, grafik, responsivitas dan QA akhir | Dalam pengembangan |
+| Pengujian otomatis dan kesetaraan CSV Colab | Mencakup baseline dan AQ-01, AQ-02, AQ-03 |
+| Dashboard dan grafik | Grafik overview dan tiga grafik analisis maskapai terhubung ke data runtime |
 | Deployment | Belum dilakukan |
 
-Bukti terakhir pada lingkungan pengembang: `npm ci`, lint, pengujian, validasi data, dan build berhasil. `App.jsx` sudah merangkai `DashboardLayout`, `DashboardHeader`, sections, dan `MethodologyPanel` dengan data runtime; sisa pekerjaan adalah memasang grafik serta komponen UI bersama yang masih ditandai `TODO(integrasi)` di dalam `src/sections/`.
-
-## Fitur yang dituju
+## Fitur dashboard
 
 | Mode | Informasi |
 | --- | --- |
-| All Airlines (default) | Empat KPI industri, jumlah kedatangan valid sebagai konteks penyebut, serta kontribusi lima kategori penyebab keseluruhan. |
+| All Airlines (default) | Empat KPI industri, distribusi status kedatangan, serta kontribusi lima kategori penyebab keseluruhan. |
 | Maskapai terpilih | Enam KPI operasional, ranking rute (AQ-01), analisis empat blok waktu (AQ-02), kontribusi penyebab (AQ-03), dan Decision Support. |
 | Kedua mode | Filter maskapai, informasi sumber dan metodologi, definisi indikator, serta penanganan loading/error. |
 
@@ -56,7 +53,7 @@ npm ci
 npm run dev
 ```
 
-Buka alamat lokal yang ditampilkan Vite. Halaman awal merangkai dashboard dari dataset runtime di `public/data/`; pemasangan grafik dan komponen UI bersama pada section masih dalam pengerjaan. Dataset runtime dan file referensi sudah disediakan dalam repository; tidak perlu mengunduh dataset BTS untuk menjalankan proyek.
+Buka alamat lokal yang ditampilkan Vite. Pilih **AA — American Airlines** untuk melihat contoh AQ-01 hingga AQ-03 yang sama dengan ruang lingkup referensi Colab. Pada mode **All Airlines**, pembatalan, pengalihan, dan catatan kedatangan lain yang tidak valid digabung sebagai **No valid arrival**, karena agregat runtime tidak memisahkannya. Dataset runtime tersedia di `public/data/`; tidak perlu mengunduh dataset BTS untuk menjalankan proyek.
 
 | Perintah | Kegunaan |
 | --- | --- |
@@ -103,10 +100,10 @@ nexfora/
 │   ├── data/             # Skema, parser, validasi dan loader
 │   ├── hooks/            # Lifecycle data dan state dashboard
 │   ├── utils/            # State model, formatter, katalog maskapai
-│   ├── layouts/          # Tata letak utama (TODO)
-│   ├── sections/         # Bagian dashboard (TODO)
-│   ├── components/       # Filter, grafik dan UI (TODO)
-│   ├── App.jsx           # Composition root; arahan integrasi
+│   ├── layouts/          # Tata letak utama
+│   ├── sections/         # Bagian dashboard
+│   ├── components/       # Filter, grafik dan UI
+│   ├── App.jsx           # Composition root
 │   ├── main.jsx          # Bootstrap React
 │   └── index.css         # Gaya global
 ├── tests/                # Pengujian fondasi dan CSV referensi

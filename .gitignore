@@ -30,6 +30,7 @@ dist-ssr
 # Temporary files
 *.tmp
 *.bak
+.taste-skill/
 
 # Python and notebook cache
 __pycache__/

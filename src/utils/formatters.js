@@ -39,6 +39,18 @@ function isAvailable(value) {
   )
 }
 
+const monthFormatter = new Intl.DateTimeFormat(LOCALE, {
+  month: 'long', year: 'numeric', timeZone: 'UTC',
+})
+
+export function formatPeriod(period) {
+  if (typeof period !== 'string' || !period.trim()) return UNAVAILABLE
+  const value = period.trim()
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(value)
+    ? monthFormatter.format(new Date(`${value}-01T00:00:00Z`))
+    : value
+}
+
 export function formatCount(value) {
   return isAvailable(value)
     ? integerFormatter.format(value)

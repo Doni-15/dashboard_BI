@@ -1,0 +1,5 @@
+# The runtime manifest hashes the exact bytes of the source and runtime exports.
+/data/dashboard_data.csv text eol=lf
+/data/metadata.json text eol=lf
+/public/data/dashboard_monthly.csv text eol=lf
+/public/data/metadata.json text eol=lf

@@ -1,117 +1,39 @@
-/**
- * NEXFORA — DashboardHeader
- *
- * Header utama: identitas produk, periode snapshot dinamis dari props
- * `period`, kontrol `AirlineFilter` terkontrol, dan tombol Reset opsional
- * yang hanya memanggil `onReset()` milik Application State.
- */
-
-import { Calendar, Plane, RotateCcw } from 'lucide-react'
+import { Plane, RotateCcw } from 'lucide-react'
 
 import AirlineFilter from '../components/filters/AirlineFilter.jsx'
+import { getAirlineName } from '../utils/airlines.js'
+import { formatPeriod } from '../utils/formatters.js'
 
-const MONTH_NAMES = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-]
-
-// Pemetaan bulan murni tanpa `new Date()` agar label periode tidak bergeser
-// akibat konversi zona waktu. Format non-`YYYY-MM` ditampilkan apa adanya.
-function formatPeriod(period) {
-  if (typeof period !== 'string') {
-    return 'N/A'
-  }
-
-  const trimmed = period.trim()
-
-  if (!trimmed) {
-    return 'N/A'
-  }
-
-  const match = /^(\d{4})-(\d{2})$/.exec(trimmed)
-
-  if (!match) {
-    return trimmed
-  }
-
-  const monthName = MONTH_NAMES[Number(match[2]) - 1]
-
-  return monthName ? `${monthName} ${match[1]}` : trimmed
-}
-
-export default function DashboardHeader({
-  period,
-  airline,
-  airlines,
-  onAirlineChange,
-  onReset,
-}) {
-  const periodLabel = formatPeriod(period)
-  const canReset = typeof onReset === 'function'
+export default function DashboardHeader({ period, airline, airlines, onAirlineChange, onReset }) {
+  const isOverview = airline === 'ALL'
 
   return (
-    <>
-      <header className="bg-[#142D46] text-white">
-        <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#087F83]">
-              <Plane className="h-5 w-5" aria-hidden="true" />
-            </span>
-
-            <div className="min-w-0">
-              <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
-                NEXFORA
-              </h1>
-              <p className="text-xs text-slate-200 sm:text-sm">
-                Flight Delay Intelligence
-              </p>
-            </div>
-          </div>
-
-          <p className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3 text-xs font-medium text-slate-100 sm:text-sm">
-            <Calendar
-              className="h-4 w-4 shrink-0 text-teal-300"
-              aria-hidden="true"
-            />
-            <span className="sr-only">Dataset period:</span>
-            <span className="tabular-nums">{periodLabel}</span>
-          </p>
-        </div>
-      </header>
-
-      {/* Strip kontrol: pemilihan maskapai dan reset opsional */}
-      <div className="border-b border-[#DDE5ED] bg-white">
-        <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-wrap items-end justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="w-full min-w-0 sm:w-auto">
-            <AirlineFilter
-              airlines={airlines}
-              value={airline}
-              onChange={onAirlineChange}
-            />
-          </div>
-
-          {canReset ? (
-            <button
-              type="button"
-              onClick={() => onReset()}
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#DDE5ED] bg-white px-3.5 py-2 text-sm font-medium text-[#152B43] transition-colors hover:border-[#087F83] hover:bg-[#F3F6F9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F83]"
-            >
-              <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Reset</span>
-            </button>
-          ) : null}
+    <header>
+      <div className="masthead">
+        <div className="dashboard-wrap masthead-inner">
+          <div className="brand"><Plane size={19} aria-hidden="true" /> NEXFORA</div>
+          <p><span>U.S. domestic flights</span><time dateTime={period}>{formatPeriod(period)}</time></p>
         </div>
       </div>
-    </>
+      <div className="dashboard-wrap dashboard-heading" data-enter="">
+        <div>
+          <p className="view-label">{isOverview ? 'Industry overview' : `Airline analysis / ${airline}`}</p>
+          <h1>{isOverview ? 'Flight delay intelligence' : getAirlineName(airline)}</h1>
+          <p className="view-description">
+            {isOverview
+              ? 'Compare arrival outcomes and recorded delay causes across reporting airlines.'
+              : 'Explore the routes, scheduled departure times, and recorded causes behind arrival delays.'}
+          </p>
+        </div>
+        <div className="scope-controls">
+          <AirlineFilter airlines={airlines} value={airline} onChange={onAirlineChange} />
+          {onReset && (
+            <button type="button" className="control-button reset-button" onClick={onReset} aria-label="Reset filters" title="Reset filters">
+              <RotateCcw size={16} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      </div>
+    </header>
   )
 }

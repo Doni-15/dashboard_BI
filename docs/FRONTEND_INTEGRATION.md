@@ -1,6 +1,6 @@
 # NEXFORA — Kontrak Integrasi Frontend
 
-Status: kontrak antarmuka fondasi untuk implementasi dashboard (dataset Januari 2025). Props komponen pada bagian 7 merupakan usulan konvensi tim; kerangka JSX masih hanya berisi TODO. Dokumen ini tidak menggantikan kebutuhan fungsional, arsitektur, kontrak data, maupun mockup yang telah disetujui.
+Status: grafik dan filter dashboard terintegrasi untuk dataset Januari 2025. Bagian 7 merangkum pembagian tanggung jawab; untuk props lengkap, lihat komponen di `src/`.
 
 ## 1. Tanggung jawab dan titik masuk aplikasi
 
@@ -8,7 +8,7 @@ Frontend bertanggung jawab atas tata letak, komponen visual, grafik, aksesibilit
 
 Gunakan React/Vite, Tailwind CSS, ECharts, Lucide React, dan Inter. Tidak diperlukan backend tambahan, router, library pengelolaan state global, atau filter tanggal dalam ruang lingkup yang disepakati. Label dashboard dan pesan yang ditampilkan kepada pengguna menggunakan bahasa Inggris.
 
-`src/App.jsx` saat ini berfungsi sebagai halaman pengujian integrasi (Integration Harness) yang sudah berjalan. Pertahankan sebagai referensi selama pengembangan komponen; ganti lapisan tampilannya hanya setelah komponen selesai diimplementasikan. Jangan mengimpor file JSX yang hanya berisi TODO sebelum file tersebut mengekspor komponen.
+`src/App.jsx` menghubungkan lifecycle data, state filter, dan bagian dashboard. Grafik merender hasil analisis dari data runtime; `baseline.csv` dan CSV AQ tetap menjadi referensi pengujian, bukan sumber langsung grafik.
 
 ## 2. Integrasi pada komponen utama
 
@@ -192,9 +192,9 @@ const options = createAirlineOptions(dashboard.airlines)
 
 Gunakan daftar kode yang berasal dari dataset, bukan array 14 maskapai yang ditulis secara hardcode.
 
-## 7. Batas tanggung jawab komponen (usulan konvensi props)
+## 7. Batas tanggung jawab komponen
 
-Gunakan default export untuk komponen UI sebagai konvensi tim. Props berikut merupakan usulan kontrak penghubung untuk file TODO, bukan export yang sudah tersedia. Komponen induk dapat meneruskan data yang lebih spesifik ke komponen anak paling bawah; jangan meneruskan hook kepada komponen anak untuk dipanggil secara independen. Selaraskan keputusan visual dengan `../NEXFORA_Dashboard_Requirements.md` dan `desktop-airline.png`.
+Gunakan default export untuk komponen UI. Komponen induk dapat meneruskan data yang lebih spesifik ke komponen anak; jangan memanggil hook state dashboard secara independen pada komponen anak. `desktop-airline.png` merupakan mockup awal, bukan tampilan dashboard saat ini.
 
 | File di dalam `src/` | Usulan props / tanggung jawab |
 |---|---|
@@ -223,7 +223,7 @@ Gunakan default export untuk komponen UI sebagai konvensi tim. Props berikut mer
 | `components/ui/LoadingState.jsx` | Tidak ada props wajib; status pemuatan yang dapat diakses |
 | `components/ui/ErrorState.jsx` | `{ error, onRetry }` — pesan error yang aman dan pemuatan ulang |
 
-Contoh penghubung pada komponen induk (ilustrasi; komponen belum diimplementasikan):
+Contoh penghubung pada komponen induk:
 
 ```jsx
 <RouteAnalysisSection
@@ -244,7 +244,7 @@ Kondisi loading, error, gambaran umum ALL, tidak ada rute yang memenuhi syarat, 
 
 ## 9. Bukti pengujian regresi dan pemeriksaan
 
-Terverifikasi melalui terminal pemilik proyek setelah scaffolding: ESLint lulus, 45/45 pengujian otomatis lulus, validasi dan rekonsiliasi data lulus (399.974 baris sumber; 20.325 baris runtime; 14 maskapai; 11 measure aditif), serta production build berhasil. Kesetaraan CSV mencakup baseline global Januari 2025 dan ruang lingkup referensi Colab berupa maskapai AA, rute, dan blok waktu terpilih; bukan seluruh kemungkinan skenario maskapai maupun validasi independen atas metodologi Colab. Pengujian siklus hidup React masih dilakukan secara manual; bukti eksplisit untuk kegagalan pemuatan dan retry masih belum lengkap. UI akhir belum diimplementasikan atau dinyatakan memenuhi kriteria penerimaan.
+Kesetaraan CSV mencakup baseline global Januari 2025 dan ruang lingkup referensi Colab berupa maskapai AA, rute, dan blok waktu terpilih; bukan seluruh kemungkinan skenario maskapai maupun validasi independen atas metodologi Colab. Smoke test Chrome mencakup overview, perpindahan AA dan G4, klik batang rute dan blok, pergantian metrik, reset, serta dialog metodologi. Pengujian siklus hidup React, kegagalan pemuatan, dan retry masih memerlukan QA terpisah.
 
 Sebelum menggabungkan perubahan UI:
 

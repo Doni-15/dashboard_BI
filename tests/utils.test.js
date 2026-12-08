@@ -7,6 +7,7 @@ import {
   formatPercent,
   formatMinutes,
   formatAverageDelay,
+  formatPeriod,
 } from '../src/utils/formatters.js'
 
 import {
@@ -70,6 +71,13 @@ test('formatters handle unavailable values', () => {
       assert.equal(formatter(value), 'N/A')
     }
   }
+})
+
+test('period formatter displays month without a local time zone shift', () => {
+  assert.equal(formatPeriod(' 2025-01 '), 'January 2025')
+  assert.equal(formatPeriod('2025-12'), 'December 2025')
+  assert.equal(formatPeriod('2025-13'), '2025-13')
+  assert.equal(formatPeriod(null), 'N/A')
 })
 
 test('percent formatter accepts percentage values', () => {
