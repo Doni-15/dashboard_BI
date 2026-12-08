@@ -13,42 +13,42 @@ export default function MethodologyPanel({ metadata, manifest, config }) {
 
   return (
     <div className="source-strip">
-      <p><strong>Data source</strong> · U.S. Bureau of Transportation Statistics · {period}</p>
+      <p><strong>Sumber data</strong> · Biro Statistik Transportasi AS (BTS) · {period}</p>
       <button type="button" className="control-button" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
-        View methodology <ArrowUpRight size={16} aria-hidden="true" />
+        Lihat cara hitung <ArrowUpRight size={16} aria-hidden="true" />
       </button>
       <dialog className="methodology-dialog" ref={dialog} aria-labelledby={titleId}>
         <div className="methodology-body">
           <header>
-            <h2 id={titleId}>Data and methodology</h2>
+            <h2 id={titleId}>Sumber data dan cara hitung</h2>
             <form method="dialog">
-              <button type="submit" className="control-button icon-button" aria-label="Close methodology"><X size={20} aria-hidden="true" /></button>
+              <button type="submit" className="control-button icon-button" aria-label="Tutup penjelasan"><X size={20} aria-hidden="true" /></button>
             </form>
           </header>
           <section>
-            <h3>Dataset scope</h3>
-            <p>Reporting Carrier On-Time Performance, {period}. A flight is assigned to its DOT reporting carrier, not its marketing carrier. Routes are directional and departure windows use the scheduled local time at the origin airport.</p>
-            <p>The dashboard uses {formatCount(manifest.runtimeRows)} monthly aggregate rows, derived from {formatCount(manifest.sourceRows)} daily export rows. Grain: {manifest.grain.join(' × ')}.</p>
+            <h3>Data yang digunakan</h3>
+            <p>Data ketepatan waktu penerbangan domestik AS dari BTS (<i>Reporting Carrier On-Time Performance</i>), periode {period}. Penerbangan dikelompokkan menurut maskapai yang melaporkannya, bukan maskapai yang menjual tiket. Rute pergi dan balik dihitung terpisah. Jam keberangkatan mengikuti jadwal setempat di bandara asal.</p>
+            <p>Dashboard menggunakan {formatCount(manifest.runtimeRows)} baris ringkasan bulanan dari {formatCount(manifest.sourceRows)} baris data harian, dikelompokkan menurut maskapai, rute, dan rentang waktu keberangkatan.</p>
             <ul className="source-links">
               <li><a href={BTS_URL}>BTS TranStats</a></li>
-              {archive && <li><a href={archive}>Source archive</a></li>}
-              <li><a href={COLAB_URL}>Colab notebook</a></li>
+              {archive && <li><a href={archive}>Unduh data sumber</a></li>}
+              <li><a href={COLAB_URL}>Buka analisis di Colab</a></li>
             </ul>
           </section>
           <section>
-            <h3>Arrival delay measures</h3>
-            <p>A valid arrival is neither cancelled nor diverted and has a valid arrival delay observation. The dashboard groups all records without a valid arrival because the aggregate does not retain individual status counts.</p>
-            <p>A delayed flight arrives at least 15 minutes late. Delay rate divides delayed flights by valid arrivals. Delay impact adds the full delay duration for delayed flights; average delay divides impact by delayed flights.</p>
+            <h3>Cara menghitung keterlambatan</h3>
+            <p>Kedatangan dianggap valid jika penerbangan tidak batal atau dialihkan dan data keterlambatan saat tiba bisa dipakai. Data ringkasan tidak menyimpan jumlah pembatalan dan pengalihan secara terpisah.</p>
+            <p>Penerbangan dihitung terlambat jika tiba minimal 15 menit setelah jadwal. <strong>Persentase terlambat</strong> = jumlah penerbangan terlambat ÷ jumlah kedatangan valid × 100%. <strong>Total durasi</strong> menjumlahkan semua menit keterlambatan penerbangan yang terlambat. <strong>Rata-rata</strong> membagi total durasi itu dengan jumlah penerbangan yang terlambat.</p>
           </section>
           <section>
-            <h3>Route and block eligibility</h3>
-            <p>Up to {formatCount(config.topN)} routes are ranked, each with at least {formatCount(config.minRoute)} valid arrivals. Each departure block needs {formatCount(config.minTime)} valid arrivals to qualify for selection.</p>
-            <p>Priority uses unrounded delay rate, then higher valid-arrival volume, then route name or chronological block order. Changing the chart metric does not change priority. These thresholds are project policies, not statistical guarantees.</p>
+            <h3>Cara menentukan prioritas</h3>
+            <p>Dashboard menampilkan hingga {formatCount(config.topN)} rute teratas. Tiap rute harus punya minimal {formatCount(config.minRoute)} kedatangan valid, dan tiap rentang waktu minimal {formatCount(config.minTime)} agar bisa dipilih.</p>
+            <p>Prioritas ditentukan dari persentase keterlambatan sebelum pembulatan. Jika sama, dahulukan yang punya lebih banyak kedatangan valid. Jika masih sama, gunakan urutan nama rute atau waktu keberangkatan. Mengganti ukuran yang tampil di grafik tidak mengubah prioritas. Batas minimum ini ditetapkan untuk proyek dan bukan jaminan statistik.</p>
           </section>
           <section>
-            <h3>Cause contributions</h3>
-            <p>Contribution is category minutes divided by all eligible cause minutes. Coverage is eligible delayed flights divided by all delayed flights in scope. An observed zero is different from N/A, which indicates unavailable data or an undefined rate.</p>
-            <p>This is a historical snapshot, not a forecast. Recorded categories do not establish causality or guarantee that a schedule change will reduce delays.</p>
+            <h3>Cara membaca grafik penyebab</h3>
+            <p>Kontribusi tiap penyebab dihitung dari menit pada kategori itu dibagi total menit dari catatan penyebab yang valid. Cakupan menunjukkan berapa banyak penerbangan terlambat yang memiliki catatan penyebab valid. Angka nol berarti hasil pengukuran memang nol; tanda (—) berarti data tidak tersedia atau persentase tidak bisa dihitung.</p>
+            <p>Dashboard ini merangkum data historis, bukan meramal keterlambatan. Kategori yang dilaporkan bisa jadi petunjuk awal, tetapi tidak membuktikan penyebab utama atau menjamin bahwa perubahan jadwal akan mengurangi keterlambatan.</p>
           </section>
         </div>
       </dialog>

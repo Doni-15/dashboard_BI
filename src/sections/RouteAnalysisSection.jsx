@@ -14,8 +14,8 @@ export default function RouteAnalysisSection({ routeAnalysis, selectedRoute, con
       <SectionHeader
         id="route-analysis-heading"
         code="AQ-01"
-        title="Route ranking"
-        description={`Arrival delay rate by route, with at least ${formatCount(config.minRoute)} valid arrivals per route.`}
+        title="Peringkat rute"
+        description={`Rute diurutkan dari persentase terlambat tertinggi. Tiap rute harus punya minimal ${formatCount(config.minRoute)} kedatangan valid.`}
       />
       {ranking.length > 0 ? (
         <>
@@ -23,10 +23,10 @@ export default function RouteAnalysisSection({ routeAnalysis, selectedRoute, con
             <RouteFilter ranking={ranking} value={selectedRoute?.route} onChange={onSelectRoute} />
           </div>
           <RouteRankingChart ranking={ranking} selectedRoute={selectedRoute} priorityRoute={priorityRoute} onSelectRoute={onSelectRoute} />
-          <p className="panel-note">Showing {formatCount(ranking.length)} of {formatCount(routeAnalysis.eligibleCount)} eligible routes.</p>
+          <p className="panel-note">Menampilkan {formatCount(ranking.length)} dari {formatCount(routeAnalysis.eligibleCount)} rute yang memenuhi syarat.</p>
           <DataDetails
-            label="View route data"
-            columns={['Route', 'Delay rate', 'Valid arrivals', 'Delayed', 'Delay impact', 'Average delay', 'Status']}
+            label="Lihat tabel rute"
+            columns={['Rute', '% terlambat', 'Kedatangan valid', 'Jumlah terlambat', 'Total menit', 'Rata-rata terlambat', 'Status']}
             rows={ranking.map(item => [
               item.route,
               `${item.rank}. ${item.route}`,
@@ -35,11 +35,11 @@ export default function RouteAnalysisSection({ routeAnalysis, selectedRoute, con
               formatCount(item.delayedFlights),
               formatMinutes(item.totalDelayMinutes),
               formatAverageDelay(item.averageDelay),
-              [item.route === priorityRoute?.route && 'Priority', item.route === selectedRoute?.route && 'Selected'].filter(Boolean).join(', ') || '—',
+              [item.route === priorityRoute?.route && 'Prioritas', item.route === selectedRoute?.route && 'Dipilih'].filter(Boolean).join(', ') || '—',
             ])}
           />
         </>
-      ) : <EmptyState message="No route meets the minimum valid arrival requirement." />}
+      ) : <EmptyState message="Belum ada rute maskapai ini yang mencapai jumlah minimum kedatangan valid." />}
     </section>
   )
 }

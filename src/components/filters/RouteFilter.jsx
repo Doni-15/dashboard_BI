@@ -7,12 +7,12 @@ export default function RouteFilter({ ranking = [], value, onChange }) {
 
   return (
     <div className="filter-field">
-      <label htmlFor={id} className="filter-label">Route to inspect</label>
+      <label htmlFor={id} className="filter-label">Rute yang ditinjau</label>
       <select id={id} className="filter-select" value={selected} disabled={!ranking.length} onChange={event => onChange?.(event.target.value)}>
-        {!selected && <option value="" disabled>{ranking.length ? 'Select a ranked route' : 'No eligible routes'}</option>}
+        {!selected && <option value="" disabled>{ranking.length ? 'Pilih rute berperingkat' : 'Tak ada rute yang layak'}</option>}
         {ranking.map(item => (
           <option key={item.route} value={item.route}>
-            {item.rank}. {item.route} · {formatPercent(item.delayRate)}{item.rank === 1 ? ' (Priority)' : ''}
+            {item.rank}. {item.route} · {formatPercent(item.delayRate)}{item.rank === 1 ? ' (Prioritas)' : ''}
           </option>
         ))}
       </select>

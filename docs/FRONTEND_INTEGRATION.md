@@ -6,7 +6,7 @@ Status: grafik dan filter dashboard terintegrasi untuk dataset Januari 2025. Bag
 
 Frontend bertanggung jawab atas tata letak, komponen visual, grafik, aksesibilitas, dan interaksi. `src/data/`, `src/analytics/`, `src/hooks/`, dan `src/utils/` bertanggung jawab atas pengelolaan data dan logika analisis. Jangan menduplikasi rumus, mengambil dataset dari komponen anak, menambahkan state filter yang berdiri sendiri, atau mengubah kontrak analisis tanpa peninjauan dan pengujian regresi.
 
-Gunakan React/Vite, Tailwind CSS, ECharts, Lucide React, dan Inter. Tidak diperlukan backend tambahan, router, library pengelolaan state global, atau filter tanggal dalam ruang lingkup yang disepakati. Label dashboard dan pesan yang ditampilkan kepada pengguna menggunakan bahasa Inggris.
+Gunakan React/Vite, Tailwind CSS, ECharts, Lucide React, dan Inter. Tidak diperlukan backend tambahan, router, library pengelolaan state global, atau filter tanggal dalam ruang lingkup yang disepakati. Label dashboard dan pesan yang ditampilkan kepada pengguna menggunakan bahasa Indonesia; kode maskapai dan key data tidak berubah.
 
 `src/App.jsx` menghubungkan lifecycle data, state filter, dan bagian dashboard. Grafik merender hasil analisis dari data runtime; `baseline.csv` dan CSV AQ tetap menjadi referensi pengujian, bukan sumber langsung grafik.
 
@@ -171,17 +171,17 @@ Metodologi (FR-07) perlu menjelaskan sumber, periode, reporting carrier, rute be
 
 | Fungsi | Contoh hasil | Penggunaan |
 |---|---|---|
-| `formatCount(539747)` | `539,747` | Jumlah |
-| `formatDecimal(70.7632)` | `70.76` | Tampilan angka dengan dua desimal |
-| `formatPercent(18.789168)` | `18.79%` | Nilai yang sudah berbentuk persen (jangan dikalikan 100 lagi) |
-| `formatMinutes(6943994)` | `6,943,994 min` | Total menit |
-| `formatAverageDelay(80.084126)` | `80.08 min` | Rata-rata menit |
+| `formatCount(539747)` | `539.747` | Jumlah |
+| `formatDecimal(70.7632)` | `70,76` | Tampilan angka dengan dua desimal |
+| `formatPercent(18.789168)` | `18,79%` | Nilai yang sudah berbentuk persen (jangan dikalikan 100 lagi) |
+| `formatMinutes(6943994)` | `6.943.994 mnt` | Total menit |
+| `formatAverageDelay(80.084126)` | `80,08 mnt` | Rata-rata menit |
 
-Seluruh fungsi mengembalikan string dengan format en-US; null, undefined, angka yang tidak finite (NaN atau Infinity), dan string numerik menghasilkan `N/A`. Jangan menambahkan satuan yang sudah tersedia. Jangan membulatkan input analisis atau memasukkan string yang telah diformat ke dalam series numerik ECharts.
+Formatter angka mengembalikan string sesuai lokal `id-ID`; null, undefined, angka yang tidak finite (NaN atau Infinity), dan string numerik menghasilkan `—`. Jangan menambahkan satuan yang sudah tersedia. Jangan membulatkan input analisis atau memasukkan string yang telah diformat ke dalam series numerik ECharts.
 
 ### airlines.js
 
-- `getAirlineName(code)`: nama untuk tampilan; ALL menjadi All Airlines; kode yang tidak dikenal dikembalikan apa adanya.
+- `getAirlineName(code)`: nama untuk tampilan; ALL menjadi Semua maskapai; kode yang tidak dikenal dikembalikan apa adanya.
 - `getAirlineLabel(code)`: misalnya `AA — American Airlines`.
 - `createAirlineOptions(codes)`: objek `{ value, label }` yang unik dan terurut, dengan ALL pada posisi pertama.
 

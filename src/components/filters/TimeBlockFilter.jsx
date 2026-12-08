@@ -1,11 +1,6 @@
 import { useId } from 'react'
 import { formatPercent } from '../../utils/formatters.js'
-
-const STATUS_LABELS = {
-  no_schedule: 'No schedule',
-  no_valid_arrival: 'No valid arrivals',
-  below_threshold: 'Below minimum volume',
-}
+import { getBlockStatusLabel } from '../../utils/timeLabels.js'
 
 export default function TimeBlockFilter({ blocks = [], value, onChange }) {
   const id = useId()
@@ -19,12 +14,12 @@ export default function TimeBlockFilter({ blocks = [], value, onChange }) {
 
   return (
     <div className="filter-field">
-      <label htmlFor={id} className="filter-label">Departure block to inspect</label>
+      <label htmlFor={id} className="filter-label">Blok keberangkatan</label>
       <select id={id} className="filter-select" value={selected} disabled={!hasEligible} onChange={handleChange}>
-        {!selected && <option value="" disabled>{hasEligible ? 'Select a departure block' : 'No eligible departure blocks'}</option>}
+        {!selected && <option value="" disabled>{hasEligible ? 'Pilih blok waktu' : 'Tak ada blok yang layak'}</option>}
         {blocks.map(block => (
           <option key={block.blockOrder} value={String(block.blockOrder)} disabled={!block.eligible}>
-            {block.block} · {block.eligible ? formatPercent(block.delayRate) : STATUS_LABELS[block.status]}
+            {block.block} · {block.eligible ? formatPercent(block.delayRate) : getBlockStatusLabel(block.status, { short: true })}
           </option>
         ))}
       </select>

@@ -24,7 +24,7 @@ Analisis bersifat deskriptif dan diagnostik terhadap snapshot Januari 2025. Apli
 
 | Mode | Informasi |
 | --- | --- |
-| All Airlines (default) | Empat KPI industri, distribusi status kedatangan, serta kontribusi lima kategori penyebab keseluruhan. |
+| Semua maskapai (bawaan) | Empat KPI industri, distribusi status kedatangan, serta kontribusi lima kategori penyebab keseluruhan. |
 | Maskapai terpilih | Enam KPI operasional, ranking rute (AQ-01), analisis empat blok waktu (AQ-02), kontribusi penyebab (AQ-03), dan Decision Support. |
 | Kedua mode | Filter maskapai, informasi sumber dan metodologi, definisi indikator, serta penanganan loading/error. |
 
@@ -53,7 +53,7 @@ npm ci
 npm run dev
 ```
 
-Buka alamat lokal yang ditampilkan Vite. Pilih **AA — American Airlines** untuk melihat contoh AQ-01 hingga AQ-03 yang sama dengan ruang lingkup referensi Colab. Pada mode **All Airlines**, pembatalan, pengalihan, dan catatan kedatangan lain yang tidak valid digabung sebagai **No valid arrival**, karena agregat runtime tidak memisahkannya. Dataset runtime tersedia di `public/data/`; tidak perlu mengunduh dataset BTS untuk menjalankan proyek.
+Buka alamat lokal yang ditampilkan Vite. Pilih **AA — American Airlines** untuk melihat contoh AQ-01 hingga AQ-03 yang sama dengan ruang lingkup referensi Colab. Pada mode **Semua maskapai**, pembatalan, pengalihan, dan catatan kedatangan lain yang tidak valid digabung sebagai **Tanpa kedatangan valid**, karena agregat runtime tidak memisahkannya. Dataset runtime tersedia di `public/data/`; tidak perlu mengunduh dataset BTS untuk menjalankan proyek.
 
 | Perintah | Kegunaan |
 | --- | --- |
@@ -126,4 +126,4 @@ nexfora/
 
 ## Kontribusi
 
-Mulai dari panduan [Handover](docs/HANDOVER.md) dan [Frontend Integration](docs/FRONTEND_INTEGRATION.md). Implementasikan file TODO sesuai kontrak, pertahankan satu sumber state, gunakan formatter bersama, dan jangan menyalin ulang rumus analisis ke komponen visual. Dokumentasi internal menggunakan bahasa Indonesia; antarmuka dashboard menggunakan bahasa Inggris dengan formatter `en-US` yang telah diimplementasikan (selaraskan NFR-09 lama sesuai keputusan tim).
+Mulai dari panduan [Handover](docs/HANDOVER.md) dan [Frontend Integration](docs/FRONTEND_INTEGRATION.md). Implementasikan file TODO sesuai kontrak, pertahankan satu sumber state, gunakan formatter bersama, dan jangan menyalin ulang rumus analisis ke komponen visual. Dokumentasi internal dan antarmuka dashboard menggunakan bahasa Indonesia. Angka di antarmuka mengikuti format `id-ID`, sedangkan CSV sumber tetap menggunakan format asli.

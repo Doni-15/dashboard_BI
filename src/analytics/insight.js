@@ -1,18 +1,18 @@
 const INVESTIGATION_GUIDANCE = Object.freeze({
   CarrierDelay:
-    'Review airline-controlled operational processes.',
+    'Periksa proses operasional yang berada dalam kendali maskapai.',
 
   WeatherDelay:
-    'Review weather-related disruption handling and contingency planning.',
+    'Periksa cara maskapai menangani gangguan cuaca dan rencana cadangannya.',
 
   NASDelay:
-    'Review air traffic restrictions and airport congestion records.',
+    'Periksa pembatasan lalu lintas udara dan catatan kepadatan bandara.',
 
   SecurityDelay:
-    'Review recorded security-related operational disruptions.',
+    'Periksa catatan gangguan operasional terkait keamanan.',
 
   LateAircraftDelay:
-    'Review aircraft rotations, inbound delays, and turnaround records.',
+    'Periksa urutan perjalanan pesawat, keterlambatan penerbangan sebelumnya, dan waktu persiapan pesawat sebelum berangkat lagi.',
 })
 
 function createInsight(status, message, details = {}) {
@@ -40,7 +40,7 @@ export function buildInsight({
   if (airline === 'ALL') {
     return createInsight(
       'overview',
-      'Select an airline to explore route, departure time, and delay causes.',
+      'Pilih satu maskapai untuk melihat rute, waktu keberangkatan, dan penyebab keterlambatan.',
     )
   }
 
@@ -48,7 +48,7 @@ export function buildInsight({
   if (!routeAnalysis?.ranking.length) {
     return createInsight(
       'no_eligible_route',
-      'No route meets the minimum valid arrival requirement.',
+      'Tidak ada rute yang mencapai jumlah minimum kedatangan valid.',
     )
   }
 
@@ -59,7 +59,7 @@ export function buildInsight({
   if (!route) {
     return createInsight(
       'no_selected_route',
-      'Select an eligible route to continue the analysis.',
+      'Pilih rute yang memenuhi syarat untuk melanjutkan.',
     )
   }
 
@@ -70,7 +70,7 @@ export function buildInsight({
   if (!timeAnalysis?.eligibleCount) {
     return createInsight(
       'no_eligible_block',
-      'The selected route has no departure time block that meets the minimum valid arrival requirement.',
+      'Pada rute ini, tidak ada rentang waktu yang mencapai jumlah minimum kedatangan valid.',
       { isPriorityRoute },
     )
   }
@@ -84,7 +84,7 @@ export function buildInsight({
   if (!block) {
     return createInsight(
       'no_selected_block',
-      'Select an eligible departure time block.',
+      'Pilih rentang waktu keberangkatan yang memenuhi syarat.',
       { isPriorityRoute },
     )
   }
@@ -101,7 +101,7 @@ export function buildInsight({
   if (block.delayedFlights === 0) {
     return createInsight(
       'no_delays',
-      'No delayed arrivals were recorded in the selected time block.',
+      'Tidak ada kedatangan terlambat yang tercatat pada rentang waktu ini.',
       selection,
     )
   }
@@ -110,7 +110,7 @@ export function buildInsight({
   if (!causeAnalysis?.hasCauseData) {
     return createInsight(
       'no_cause_data',
-      'Delay cause data is unavailable for the selected time block.',
+      'Catatan penyebab keterlambatan tidak tersedia untuk rentang waktu ini.',
       selection,
     )
   }
@@ -129,17 +129,17 @@ export function buildInsight({
     isPriorityRoute && isPriorityBlock
 
   const scope = isPriority
-    ? 'The priority route and time block'
-    : 'The selected route and time block'
+    ? 'Rute dan rentang waktu prioritas'
+    : 'Rute dan rentang waktu yang dipilih'
 
   const coverageNote =
     causeAnalysis.causeCoverage < 100
-      ? 'Cause contributions represent eligible records only.'
+      ? 'Kontribusi penyebab hanya mencakup penerbangan yang punya catatan penyebab valid.'
       : null
 
   return createInsight(
     isPriority ? 'priority' : 'selected',
-    `${scope} should be reviewed using the recorded delay cause contributions.`,
+    `${scope} bisa diperiksa lebih lanjut dengan melihat kontribusi tiap penyebab yang tercatat.`,
     {
       ...selection,
       dominantCauses,

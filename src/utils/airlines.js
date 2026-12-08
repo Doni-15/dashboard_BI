@@ -17,7 +17,7 @@ const AIRLINE_NAMES = Object.freeze({
 
 export function getAirlineName(code) {
   if (code === 'ALL') {
-    return 'All Airlines'
+    return 'Semua maskapai'
   }
 
   return Object.hasOwn(AIRLINE_NAMES, code)
@@ -45,7 +45,7 @@ export function createAirlineOptions(codes) {
   return [
     {
       value: 'ALL',
-      label: 'All Airlines',
+      label: getAirlineName('ALL'),
     },
 
     ...uniqueCodes.map(code => ({

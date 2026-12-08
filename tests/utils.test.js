@@ -7,6 +7,8 @@ import {
   formatPercent,
   formatMinutes,
   formatAverageDelay,
+  formatAxisPercent,
+  formatCompactCount,
   formatPeriod,
 } from '../src/utils/formatters.js'
 
@@ -21,31 +23,31 @@ import {
 // ========================================
 
 test('formatters display numbers consistently', () => {
-  assert.equal(formatCount(539747), '539,747')
-  assert.equal(formatDecimal(70.7632), '70.76')
+  assert.equal(formatCount(539747), '539.747')
+  assert.equal(formatDecimal(70.7632), '70,76')
 
   assert.equal(
     formatPercent(18.789168),
-    '18.79%',
+    '18,79%',
   )
 
   assert.equal(
     formatMinutes(6943994),
-    '6,943,994 min',
+    '6.943.994 mnt',
   )
 
   assert.equal(
     formatAverageDelay(80.084126),
-    '80.08 min',
+    '80,08 mnt',
   )
 })
 
 test('formatters preserve valid zero values', () => {
   assert.equal(formatCount(0), '0')
-  assert.equal(formatDecimal(0), '0.00')
-  assert.equal(formatPercent(0), '0.00%')
-  assert.equal(formatMinutes(0), '0 min')
-  assert.equal(formatAverageDelay(0), '0.00 min')
+  assert.equal(formatDecimal(0), '0,00')
+  assert.equal(formatPercent(0), '0,00%')
+  assert.equal(formatMinutes(0), '0 mnt')
+  assert.equal(formatAverageDelay(0), '0,00 mnt')
 })
 
 test('formatters handle unavailable values', () => {
@@ -55,6 +57,8 @@ test('formatters handle unavailable values', () => {
     formatPercent,
     formatMinutes,
     formatAverageDelay,
+    formatAxisPercent,
+    formatCompactCount,
   ]
 
   const invalidValues = [
@@ -68,23 +72,29 @@ test('formatters handle unavailable values', () => {
 
   for (const formatter of formatters) {
     for (const value of invalidValues) {
-      assert.equal(formatter(value), 'N/A')
+      assert.equal(formatter(value), '—')
     }
   }
 })
 
 test('period formatter displays month without a local time zone shift', () => {
-  assert.equal(formatPeriod(' 2025-01 '), 'January 2025')
-  assert.equal(formatPeriod('2025-12'), 'December 2025')
+  assert.equal(formatPeriod(' 2025-01 '), 'Januari 2025')
+  assert.equal(formatPeriod('2025-12'), 'Desember 2025')
   assert.equal(formatPeriod('2025-13'), '2025-13')
-  assert.equal(formatPeriod(null), 'N/A')
+  assert.equal(formatPeriod(null), '—')
 })
 
 test('percent formatter accepts percentage values', () => {
-  assert.equal(formatPercent(100), '100.00%')
-  assert.equal(formatPercent(50), '50.00%')
-  assert.equal(formatPercent(0.5), '0.50%')
-  assert.equal(formatPercent(33.33333), '33.33%')
+  assert.equal(formatPercent(100), '100,00%')
+  assert.equal(formatPercent(50), '50,00%')
+  assert.equal(formatPercent(0.5), '0,50%')
+  assert.equal(formatPercent(33.33333), '33,33%')
+})
+
+test('chart axis formatters use compact Indonesian labels', () => {
+  assert.equal(formatAxisPercent(25), '25%')
+  assert.equal(formatAxisPercent(0.5), '0,5%')
+  assert.match(formatCompactCount(1_500), /^1,5\srb$/)
 })
 
 // ========================================
@@ -114,7 +124,7 @@ test('airline catalog resolves known names', () => {
 
   assert.equal(
     getAirlineName('ALL'),
-    'All Airlines',
+    'Semua maskapai',
   )
 })
 
@@ -126,7 +136,7 @@ test('airline catalog generates display labels', () => {
 
   assert.equal(
     getAirlineLabel('ALL'),
-    'All Airlines',
+    'Semua maskapai',
   )
 })
 
@@ -143,7 +153,7 @@ test('airline options are unique and sorted', () => {
   assert.deepEqual(result, [
     {
       value: 'ALL',
-      label: 'All Airlines',
+      label: 'Semua maskapai',
     },
     {
       value: 'AA',
@@ -171,7 +181,7 @@ test('airline options support empty and unknown datasets', () => {
     [
       {
         value: 'ALL',
-        label: 'All Airlines',
+        label: 'Semua maskapai',
       },
     ],
   )
@@ -181,7 +191,7 @@ test('airline options support empty and unknown datasets', () => {
     [
       {
         value: 'ALL',
-        label: 'All Airlines',
+        label: 'Semua maskapai',
       },
       {
         value: 'ZZ',

@@ -50,12 +50,7 @@ function App() {
   }
 
   if (loader.isError) {
-    return (
-      <ErrorState
-        error={loader.error}
-        onRetry={loader.retry}
-      />
-    )
+    return <ErrorState onRetry={loader.retry} />
   }
 
   if (!loader.isReady || !loader.data) {

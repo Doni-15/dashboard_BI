@@ -4,6 +4,7 @@ import EChart from './EChart.jsx'
 import { chartColors, chartTooltip, horizontalPercentChart } from './chartOptions.js'
 import {
   formatAverageDelay,
+  formatAxisPercent,
   formatCount,
   formatMinutes,
   formatPercent,
@@ -23,39 +24,42 @@ export default function RouteRankingChart({ ranking, selectedRoute, priorityRout
       isSelected: item.route === selectedName,
     }))
 
-    return {
-      ...horizontalPercentChart({
-        left: 114,
-        categories: rows.map(row => row.title),
-        formatLabel: (title, index) => {
-          const { isPriority, isSelected, delayRate } = rows[index]
-          const name = isSelected ? `{selected|${title}}` : title
-          const status = isPriority && isSelected
-            ? '\n{priority|Priority} · {selected|Selected}'
-            : isPriority ? ' · {priority|Priority}' : isSelected ? ' · {selected|Selected}' : ''
+    const chart = horizontalPercentChart({
+      left: 114,
+      categories: rows.map(row => row.title),
+      formatLabel: (title, index) => {
+        const { isPriority, isSelected, delayRate } = rows[index]
+        const name = isSelected ? `{selected|${title}}` : title
+        const status = isPriority && isSelected
+          ? '\n{priority|Prioritas} · {selected|Dipilih}'
+          : isPriority ? ' · {priority|Prioritas}' : isSelected ? ' · {selected|Dipilih}' : ''
 
-          return `${name}\n{detail|${formatPercent(delayRate)}}${status}`
-        },
-      }),
+        return `${name}\n{detail|${formatPercent(delayRate)}}${status}`
+      },
+    })
+    chart.xAxis.axisLabel.formatter = formatAxisPercent
+
+    return {
+      ...chart,
       tooltip: chartTooltip((index) => {
         const row = rows[index]
         if (!row) return null
 
         return {
           title: row.title,
-          status: [row.isPriority && 'Priority', row.isSelected && 'Selected'].filter(Boolean).join(' · '),
+          status: [row.isPriority && 'Prioritas', row.isSelected && 'Dipilih'].filter(Boolean).join(' · '),
           rows: [
-            ['Delay rate', formatPercent(row.delayRate)],
-            ['Valid arrivals', formatCount(row.validArrivals)],
-            ['Delayed flights', formatCount(row.delayedFlights)],
-            ['Delay impact', formatMinutes(row.totalDelayMinutes)],
-            ['Average delay', formatAverageDelay(row.averageDelay)],
+            ['Persentase terlambat', formatPercent(row.delayRate)],
+            ['Kedatangan valid', formatCount(row.validArrivals)],
+            ['Penerbangan terlambat', formatCount(row.delayedFlights)],
+            ['Total menit keterlambatan', formatMinutes(row.totalDelayMinutes)],
+            ['Rata-rata keterlambatan', formatAverageDelay(row.averageDelay)],
           ],
         }
       }),
       series: [{
         type: 'bar',
-        name: 'Delay rate',
+        name: 'Persentase terlambat',
         barMaxWidth: 18,
         cursor: canSelect ? 'pointer' : 'default',
         data: rows.map(row => ({
@@ -79,9 +83,9 @@ export default function RouteRankingChart({ ranking, selectedRoute, priorityRout
   if (!items.length) return null
 
   const ariaLabel = [
-    `Arrival delay rates for ${items.length} ranked routes.`,
-    priorityName && `Priority route: ${priorityName}.`,
-    selectedName && `Selected route: ${selectedName}.`,
+    `Persentase keterlambatan kedatangan untuk ${formatCount(items.length)} rute berperingkat.`,
+    priorityName && `Rute prioritas: ${priorityName}.`,
+    selectedName && `Rute dipilih: ${selectedName}.`,
   ].filter(Boolean).join(' ')
 
   return (

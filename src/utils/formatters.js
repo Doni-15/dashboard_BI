@@ -1,5 +1,5 @@
-const UNAVAILABLE = 'N/A'
-const LOCALE = 'en-US'
+export const UNAVAILABLE = '—'
+const LOCALE = 'id-ID'
 
 const integerFormatter = new Intl.NumberFormat(
   LOCALE,
@@ -31,6 +31,21 @@ const percentFormatter = new Intl.NumberFormat(
     maximumFractionDigits: 2,
   },
 )
+
+const axisPercentFormatter = new Intl.NumberFormat(LOCALE, {
+  style: 'percent', maximumFractionDigits: 2,
+})
+const compactFormatter = new Intl.NumberFormat(LOCALE, {
+  notation: 'compact', maximumFractionDigits: 1,
+})
+
+export function formatAxisPercent(value) {
+  return isAvailable(value) ? axisPercentFormatter.format(value / 100) : UNAVAILABLE
+}
+
+export function formatCompactCount(value) {
+  return isAvailable(value) ? compactFormatter.format(value) : UNAVAILABLE
+}
 
 function isAvailable(value) {
   return (
@@ -71,12 +86,12 @@ export function formatPercent(value) {
 
 export function formatMinutes(value) {
   return isAvailable(value)
-    ? `${minutesFormatter.format(value)} min`
+    ? `${minutesFormatter.format(value)} mnt`
     : UNAVAILABLE
 }
 
 export function formatAverageDelay(value) {
   return isAvailable(value)
-    ? `${decimalFormatter.format(value)} min`
+    ? `${decimalFormatter.format(value)} mnt`
     : UNAVAILABLE
 }

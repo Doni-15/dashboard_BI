@@ -5,25 +5,20 @@ import { chartColors, chartText, chartTooltip, gridLine } from './chartOptions.j
 import { TIME_BLOCKS } from '../../data/validation.js'
 import {
   formatAverageDelay,
+  formatAxisPercent,
+  formatCompactCount,
   formatCount,
   formatMinutes,
   formatPercent,
 } from '../../utils/formatters.js'
+import { getBlockStatusLabel, TIME_METRIC_LABELS } from '../../utils/timeLabels.js'
 
 const plotInset = { left: 44, right: 8 }
-const compactCount = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 })
 
 const metrics = {
-  rate: { label: 'Delay rate', field: 'delayRate', format: formatPercent },
-  count: { label: 'Delayed flights', field: 'delayedFlights', format: formatCount, unit: 'Flights' },
-  impact: { label: 'Delay impact', field: 'totalDelayMinutes', format: formatMinutes, unit: 'Minutes' },
-}
-
-const statuses = {
-  eligible: 'Eligible',
-  below_threshold: 'Below threshold',
-  no_valid_arrival: 'No valid arrivals',
-  no_schedule: 'No schedule',
+  rate: { label: TIME_METRIC_LABELS.rate, field: 'delayRate', format: formatPercent },
+  count: { label: TIME_METRIC_LABELS.count, field: 'delayedFlights', format: formatCount, unit: 'Penerbangan' },
+  impact: { label: TIME_METRIC_LABELS.impact, field: 'totalDelayMinutes', format: formatMinutes, unit: 'mnt' },
 }
 
 function getMetricValue(block, metric) {
@@ -65,16 +60,19 @@ export default function TimeBlockChart({ blocks, selectedBlock, priorityBlock, t
 
       return {
         title: item.block,
-        status: [statuses[item.status] ?? 'Unavailable', item.isPriority && 'Priority (by delay rate)', item.isSelected && 'Selected']
-          .filter(Boolean).join(' · '),
+        status: [
+          getBlockStatusLabel(item.status),
+          item.isPriority && 'Prioritas (% terlambat)',
+          item.isSelected && 'Dipilih',
+        ].filter(Boolean).join(' · '),
         rows: [
           [metric.label, metric.format(item.value)],
-          ...(metric !== metrics.rate ? [['Delay rate', formatPercent(item.delayRate)]] : []),
-          ...(metric !== metrics.count ? [['Delayed flights', formatCount(getMetricValue(item, metrics.count))]] : []),
-          ...(metric !== metrics.impact ? [['Delay impact', formatMinutes(item.totalDelayMinutes)]] : []),
-          ['Valid arrivals', formatCount(item.validArrivals)],
-          ['Total flights', formatCount(item.totalFlights)],
-          ['Average delay', formatAverageDelay(item.averageDelay)],
+          ...(metric !== metrics.rate ? [[metrics.rate.label, formatPercent(item.delayRate)]] : []),
+          ...(metric !== metrics.count ? [[metrics.count.label, formatCount(getMetricValue(item, metrics.count))]] : []),
+          ...(metric !== metrics.impact ? [[metrics.impact.label, formatMinutes(item.totalDelayMinutes)]] : []),
+          ['Kedatangan valid', formatCount(item.validArrivals)],
+          ['Total penerbangan', formatCount(item.totalFlights)],
+          ['Rata-rata keterlambatan', formatAverageDelay(item.averageDelay)],
         ],
       }
     }),
@@ -97,7 +95,7 @@ export default function TimeBlockChart({ blocks, selectedBlock, priorityBlock, t
       axisLabel: {
         color: chartColors.muted,
         fontSize: 11,
-        formatter: metric === metrics.rate ? '{value}%' : value => compactCount.format(value),
+        formatter: metric === metrics.rate ? formatAxisPercent : formatCompactCount,
       },
       splitLine: gridLine,
     },
@@ -127,7 +125,7 @@ export default function TimeBlockChart({ blocks, selectedBlock, priorityBlock, t
   if (!items.length) return null
 
   const eligibleCount = items.filter(item => item.eligible).length
-  const ariaLabel = `${metric.label} across four chronological departure blocks; ${eligibleCount} eligible. Values and statuses follow the chart.`
+  const ariaLabel = `${metric.label} pada empat blok keberangkatan menurut urutan waktu. ${formatCount(eligibleCount)} blok memenuhi syarat. Nilai dan status tercantum setelah grafik.`
 
   return (
     <div className="w-full min-w-0">
@@ -152,11 +150,11 @@ export default function TimeBlockChart({ blocks, selectedBlock, priorityBlock, t
               </div>
               <div className="font-semibold text-[#18242d] tabular-nums">{metric.format(item.value)}</div>
               <div className="tabular-nums">
-                {Number.isFinite(item.validArrivals) ? `${formatCount(item.validArrivals)} valid` : 'Volume N/A'}
+                {Number.isFinite(item.validArrivals) ? `${formatCount(item.validArrivals)} valid` : 'Volume —'}
               </div>
-              <div>{statuses[item.status] ?? 'Unavailable'}</div>
-              {item.isPriority && <div className="font-semibold text-[#a65217]">Priority</div>}
-              {item.isSelected && <div className="font-semibold text-[#18242d]">Selected</div>}
+              <div>{getBlockStatusLabel(item.status, { short: true })}</div>
+              {item.isPriority && <div className="font-semibold text-[#a65217]">Prioritas</div>}
+              {item.isSelected && <div className="font-semibold text-[#18242d]">Dipilih</div>}
             </li>
           )
         })}
