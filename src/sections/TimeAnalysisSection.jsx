@@ -4,22 +4,29 @@ import TimeMetricToggle from '../components/filters/TimeMetricToggle.jsx'
 import DataDetails from '../components/ui/DataDetails.jsx'
 import EmptyState from '../components/ui/EmptyState.jsx'
 import SectionHeader from '../components/ui/SectionHeader.jsx'
+import { getBlockStatusDisplayLabel } from '../components/ui/displayLabels.js'
 import { formatCount, formatMinutes, formatPercent, UNAVAILABLE } from '../utils/formatters.js'
-import { getBlockStatusLabel } from '../utils/timeLabels.js'
 
 export default function TimeAnalysisSection({
   timeAnalysis, selectedBlock, selectedRoute, config, timeMetric, timeMetrics, onSelectBlock, onSelectMetric,
 }) {
   const blocks = timeAnalysis?.blocks ?? []
   const priorityBlock = timeAnalysis?.priorityBlock
+  const isSelectedPriority = Boolean(
+    selectedBlock && priorityBlock && selectedBlock.blockOrder === priorityBlock.blockOrder,
+  )
 
   return (
     <section className="analysis-panel" aria-labelledby="time-analysis-heading">
       <SectionHeader
         id="time-analysis-heading"
         code="AQ-02"
-        title="Rentang waktu keberangkatan"
-        description={selectedRoute ? `${selectedRoute.route} · Jam keberangkatan terjadwal di bandara asal` : 'Jam keberangkatan terjadwal di bandara asal'}
+        title="Pola waktu keberangkatan"
+        description={
+          selectedRoute
+            ? `${selectedRoute.route} · Jadwal lokal bandara asal · Minimum ${formatCount(config.minTime)} kedatangan valid untuk prioritas.`
+            : `Jadwal lokal bandara asal · Minimum ${formatCount(config.minTime)} kedatangan valid untuk prioritas.`
+        }
       />
       {blocks.length > 0 ? (
         <>
@@ -27,12 +34,35 @@ export default function TimeAnalysisSection({
             <TimeBlockFilter blocks={blocks} value={selectedBlock?.blockOrder} onChange={onSelectBlock} />
             <TimeMetricToggle metrics={timeMetrics} value={timeMetric} onChange={onSelectMetric} />
           </div>
-          <TimeBlockChart blocks={blocks} selectedBlock={selectedBlock} priorityBlock={priorityBlock} timeMetric={timeMetric} onSelectBlock={onSelectBlock} />
-          <p className="panel-note">Rentang prioritas punya persentase terlambat tertinggi di antara rentang dengan minimal {formatCount(config.minTime)} kedatangan valid.</p>
-          {!priorityBlock && <EmptyState message="Belum ada rentang waktu yang mencapai jumlah minimum kedatangan valid." />}
+          <TimeBlockChart
+            blocks={blocks}
+            selectedBlock={selectedBlock}
+            priorityBlock={priorityBlock}
+            timeMetric={timeMetric}
+            onSelectBlock={onSelectBlock}
+          />
+          {selectedBlock ? (
+            <div className="context-strip">
+              <div className="context-strip-title">
+                <span className="context-strip-tag" data-tone={isSelectedPriority ? 'amber' : undefined}>
+                  {isSelectedPriority ? 'Blok prioritas' : 'Blok dipilih'}
+                </span>
+                <span>{selectedBlock.block}</span>
+              </div>
+              <div className="context-strip-metrics">
+                <span>Terlambat <strong>{formatCount(selectedBlock.delayedFlights)}/{formatCount(selectedBlock.validArrivals)}</strong> valid</span>
+                <span>Tingkat <strong>{formatPercent(selectedBlock.delayRate)}</strong></span>
+                <span>Durasi <strong>{formatMinutes(selectedBlock.totalDelayMinutes)}</strong></span>
+              </div>
+            </div>
+          ) : (
+            !priorityBlock && (
+              <EmptyState message={`Tidak ada blok waktu pada rute ini yang memenuhi batas minimum ${formatCount(config.minTime)} kedatangan valid.`} />
+            )
+          )}
           <DataDetails
             label="Lihat tabel waktu keberangkatan"
-            columns={['Jam setempat', '% terlambat', 'Kedatangan valid', 'Jumlah terlambat', 'Total menit', 'Status']}
+            columns={['Blok waktu', 'Tingkat', 'Valid', 'Terlambat', 'Total durasi', 'Status']}
             rows={blocks.map(block => [
               block.blockOrder,
               block.block,
@@ -40,11 +70,17 @@ export default function TimeAnalysisSection({
               formatCount(block.validArrivals),
               block.status === 'no_schedule' ? UNAVAILABLE : formatCount(block.delayedFlights),
               formatMinutes(block.totalDelayMinutes),
-              [getBlockStatusLabel(block.status), block.blockOrder === priorityBlock?.blockOrder && 'Prioritas', block.blockOrder === selectedBlock?.blockOrder && 'Dipilih'].filter(Boolean).join(', '),
+              [
+                getBlockStatusDisplayLabel(block.status, { short: true }),
+                block.blockOrder === priorityBlock?.blockOrder && 'Prioritas',
+                block.blockOrder === selectedBlock?.blockOrder && 'Dipilih',
+              ].filter(Boolean).join(', '),
             ])}
           />
         </>
-      ) : <EmptyState message="Pilih rute yang memenuhi syarat untuk melihat jam keberangkatannya." />}
+      ) : (
+        <EmptyState message="Pilih rute yang memenuhi syarat untuk melihat pola waktu keberangkatan." />
+      )}
     </section>
   )
 }

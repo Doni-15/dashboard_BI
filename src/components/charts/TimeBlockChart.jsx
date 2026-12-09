@@ -11,14 +11,17 @@ import {
   formatMinutes,
   formatPercent,
 } from '../../utils/formatters.js'
-import { getBlockStatusLabel, TIME_METRIC_LABELS } from '../../utils/timeLabels.js'
+import {
+  getBlockStatusDisplayLabel,
+  TIME_METRIC_DISPLAY_LABELS,
+} from '../ui/displayLabels.js'
 
-const plotInset = { left: 44, right: 8 }
+const plotInset = { left: 48, right: 10 }
 
 const metrics = {
-  rate: { label: TIME_METRIC_LABELS.rate, field: 'delayRate', format: formatPercent },
-  count: { label: TIME_METRIC_LABELS.count, field: 'delayedFlights', format: formatCount, unit: 'Penerbangan' },
-  impact: { label: TIME_METRIC_LABELS.impact, field: 'totalDelayMinutes', format: formatMinutes, unit: 'mnt' },
+  rate: { label: TIME_METRIC_DISPLAY_LABELS.rate, field: 'delayRate', format: formatPercent },
+  count: { label: TIME_METRIC_DISPLAY_LABELS.count, field: 'delayedFlights', format: formatCount, unit: 'Penerbangan' },
+  impact: { label: TIME_METRIC_DISPLAY_LABELS.impact, field: 'totalDelayMinutes', format: formatMinutes, unit: 'Menit' },
 }
 
 function getMetricValue(block, metric) {
@@ -46,24 +49,26 @@ export default function TimeBlockChart({ blocks, selectedBlock, priorityBlock, t
         value,
         isPriority: eligible && blockOrder === priorityOrder,
         isSelected: eligible && blockOrder === selectedOrder,
-        clickable: canSelect && eligible && value > 0,
+        clickable: canSelect && eligible && value !== null,
       }
     })
   }, [blocks, metric, priorityOrder, selectedOrder, canSelect])
 
+  const hasBelowThreshold = items.some(item => item.status === 'below_threshold')
+
   const option = useMemo(() => ({
     textStyle: chartText,
-    grid: { ...plotInset, top: 24, bottom: 4, outerBoundsMode: 'none' },
+    grid: { ...plotInset, top: 30, bottom: 6, outerBoundsMode: 'none' },
     tooltip: chartTooltip((index) => {
       const item = items[index]
       if (!item) return null
 
       return {
-        title: item.block,
+        title: `${item.block} waktu setempat`,
         status: [
-          getBlockStatusLabel(item.status),
-          item.isPriority && 'Prioritas (% terlambat)',
-          item.isSelected && 'Dipilih',
+          getBlockStatusDisplayLabel(item.status),
+          item.isPriority && 'Prioritas (tingkat keterlambatan)',
+          item.isSelected && 'Sedang ditinjau',
         ].filter(Boolean).join(' · '),
         rows: [
           [metric.label, metric.format(item.value)],
@@ -79,7 +84,7 @@ export default function TimeBlockChart({ blocks, selectedBlock, priorityBlock, t
     xAxis: {
       type: 'category',
       data: items.map(item => item.block),
-      axisLine: gridLine,
+      axisLine: { lineStyle: { color: chartColors.axisLine } },
       axisTick: { show: false },
       axisLabel: { show: false },
     },
@@ -90,11 +95,11 @@ export default function TimeBlockChart({ blocks, selectedBlock, priorityBlock, t
       ...(metric === metrics.rate ? { max: 100, interval: 25 } : {}),
       ...(metric === metrics.count ? { minInterval: 1 } : {}),
       name: metric.unit ?? '',
-      nameGap: 5,
-      nameTextStyle: { color: chartColors.muted, fontSize: 11 },
+      nameGap: 10,
+      nameTextStyle: { color: chartColors.muted, fontSize: 11.5, align: 'left' },
       axisLabel: {
         color: chartColors.muted,
-        fontSize: 11,
+        fontSize: 12,
         formatter: metric === metrics.rate ? formatAxisPercent : formatCompactCount,
       },
       splitLine: gridLine,
@@ -102,15 +107,36 @@ export default function TimeBlockChart({ blocks, selectedBlock, priorityBlock, t
     series: [{
       name: metric.label,
       type: 'bar',
-      barMaxWidth: 42,
+      barMaxWidth: 48,
       cursor: 'default',
+      label: {
+        show: true,
+        position: 'top',
+        distance: 6,
+        color: chartColors.ink,
+        fontSize: 12,
+        fontWeight: 600,
+        formatter: (params) => {
+          const item = items[params.dataIndex]
+          if (!item || item.value === null) return ''
+          return metric.format(item.value)
+        },
+      },
       data: items.map(item => ({
         value: item.value,
         cursor: item.clickable ? 'pointer' : 'default',
         itemStyle: {
-          color: item.isPriority ? chartColors.amber : item.eligible ? chartColors.teal : '#a1adb4',
-          borderColor: chartColors.ink,
-          borderWidth: item.isSelected && item.value > 0 ? 2 : 0,
+          color: item.isPriority
+            ? chartColors.amber
+            : item.eligible
+              ? chartColors.teal
+              : chartColors.neutral,
+          borderRadius: [4, 4, 0, 0],
+          ...(item.status === 'below_threshold'
+            ? { borderColor: chartColors.neutralStroke, borderWidth: 1.5, borderType: 'dashed' }
+            : item.isSelected && item.value !== null
+              ? { borderColor: chartColors.navy, borderWidth: 1.5 }
+              : {}),
         },
       })),
     }],
@@ -125,36 +151,52 @@ export default function TimeBlockChart({ blocks, selectedBlock, priorityBlock, t
   if (!items.length) return null
 
   const eligibleCount = items.filter(item => item.eligible).length
-  const ariaLabel = `${metric.label} pada empat blok keberangkatan menurut urutan waktu. ${formatCount(eligibleCount)} blok memenuhi syarat. Nilai dan status tercantum setelah grafik.`
+  const ariaLabel = `${metric.label} pada empat blok keberangkatan kronologis. ${formatCount(eligibleCount)} blok memenuhi syarat.`
 
   return (
     <div className="w-full min-w-0">
+      <div className="chart-legend" aria-hidden="true">
+        <span className="chart-legend-item"><span className="legend-dot" data-tone="amber" /> Prioritas</span>
+        <span className="chart-legend-item"><span className="legend-dot" data-tone="teal" /> Memenuhi syarat</span>
+        {hasBelowThreshold && (
+          <span className="chart-legend-item"><span className="legend-dot" data-tone="below" /> Di bawah batas minimum</span>
+        )}
+      </div>
       <EChart
         role="img"
         aria-label={ariaLabel}
         option={option}
         onClick={handleChartClick}
-        className="h-48 sm:h-52"
+        className="h-52 sm:h-56"
       />
-      {/* Match the plot inset so each wrapping label stays under its bar. */}
       <ul
-        className="grid grid-cols-4 pt-1 text-center text-xs leading-4 text-[#50616d]"
+        className="time-blocks-footer"
         style={{ marginLeft: plotInset.left, marginRight: plotInset.right }}
       >
         {items.map((item) => {
           const [start, end] = item.block.split('–')
+          const statusShort = getBlockStatusDisplayLabel(item.status, { short: true })
           return (
-            <li key={item.blockOrder} className="min-w-0 px-0.5 [overflow-wrap:anywhere]">
-              <div className="font-medium text-[#18242d] tabular-nums">
+            <li
+              key={item.blockOrder}
+              className="time-block-meta"
+              data-priority={item.isPriority || undefined}
+              data-selected={item.isSelected || undefined}
+            >
+              <div className="time-block-range">
                 {start}{end && <>–<wbr />{end}</>}
               </div>
-              <div className="font-semibold text-[#18242d] tabular-nums">{metric.format(item.value)}</div>
-              <div className="tabular-nums">
+              {item.value === null && <div className="time-block-range">{metric.format(item.value)}</div>}
+              <div className="time-block-vol">
                 {Number.isFinite(item.validArrivals) ? `${formatCount(item.validArrivals)} valid` : 'Volume —'}
               </div>
-              <div>{getBlockStatusLabel(item.status, { short: true })}</div>
-              {item.isPriority && <div className="font-semibold text-[#a65217]">Prioritas</div>}
-              {item.isSelected && <div className="font-semibold text-[#18242d]">Dipilih</div>}
+              <div className="time-block-status">{statusShort}</div>
+              {(item.isPriority || item.isSelected) && (
+                <div className="time-block-flags">
+                  {item.isPriority && <span className="flag-priority">Prioritas</span>}
+                  {item.isSelected && <span className="flag-selected">▸ Aktif</span>}
+                </div>
+              )}
             </li>
           )
         })}

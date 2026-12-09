@@ -1,7 +1,12 @@
+import { ChevronRight } from 'lucide-react'
+
 export default function DataDetails({ label, columns, rows }) {
   return (
     <details className="data-details">
-      <summary>{label}</summary>
+      <summary>
+        <ChevronRight size={15} aria-hidden="true" />
+        <span>{label}</span>
+      </summary>
       <div className="data-scroll" role="region" aria-label={label} tabIndex={0}>
         <table>
           <caption className="sr-only">{label}</caption>

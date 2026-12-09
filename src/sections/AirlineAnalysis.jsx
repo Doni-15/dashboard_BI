@@ -36,6 +36,7 @@ export default function AirlineAnalysis({ dashboard, config }) {
           insight={dashboard.insight}
           selectedRoute={dashboard.selectedRoute}
           selectedBlock={dashboard.selectedBlock}
+          causeAnalysis={dashboard.causeAnalysis}
         />
       </div>
     </>

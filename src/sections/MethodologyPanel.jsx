@@ -1,5 +1,5 @@
 import { useId, useRef } from 'react'
-import { ArrowUpRight, X } from 'lucide-react'
+import { ExternalLink, Info, X } from 'lucide-react'
 import { formatCount, formatPeriod } from '../utils/formatters.js'
 
 const COLAB_URL = 'https://colab.research.google.com/drive/1Q15hUmOPRo4RHe7WWN5BXo-sC8_kPtfs'
@@ -11,44 +11,130 @@ export default function MethodologyPanel({ metadata, manifest, config }) {
   const period = formatPeriod(metadata.period)
   const archive = /^https?:\/\//i.test(metadata.source_used ?? '') ? metadata.source_used : null
 
+  function handleDialogClick(event) {
+    if (event.target === dialog.current) {
+      dialog.current.close()
+    }
+  }
+
   return (
     <div className="source-strip">
-      <p><strong>Sumber data</strong> · Biro Statistik Transportasi AS (BTS) · {period}</p>
-      <button type="button" className="control-button" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
-        Lihat cara hitung <ArrowUpRight size={16} aria-hidden="true" />
+      <p>
+        <strong>Sumber data:</strong> Bureau of Transportation Statistics (BTS) AS · Reporting Carrier On-Time Performance · {period}
+      </p>
+      <button
+        type="button"
+        className="control-button"
+        aria-haspopup="dialog"
+        onClick={() => dialog.current?.showModal()}
+      >
+        <Info size={15} aria-hidden="true" />
+        <span>Sumber &amp; Metodologi</span>
       </button>
-      <dialog className="methodology-dialog" ref={dialog} aria-labelledby={titleId}>
+
+      <dialog
+        className="methodology-dialog"
+        ref={dialog}
+        aria-labelledby={titleId}
+        onClick={handleDialogClick}
+      >
         <div className="methodology-body">
           <header>
-            <h2 id={titleId}>Sumber data dan cara hitung</h2>
+            <h2 id={titleId}>Sumber Data &amp; Metodologi</h2>
             <form method="dialog">
-              <button type="submit" className="control-button icon-button" aria-label="Tutup penjelasan"><X size={20} aria-hidden="true" /></button>
+              <button type="submit" className="control-button icon-button" aria-label="Tutup dialog metodologi">
+                <X size={18} aria-hidden="true" />
+              </button>
             </form>
           </header>
+
+          <dl className="methodology-params" aria-label="Parameter aktif dataset dan analisis">
+            <div>
+              <dt>Periode data</dt>
+              <dd>{period}</dd>
+            </div>
+            <div>
+              <dt>Baris sumber / runtime</dt>
+              <dd>{formatCount(manifest.sourceRows)} / {formatCount(manifest.runtimeRows)}</dd>
+            </div>
+            <div>
+              <dt>Peringkat rute (Top N)</dt>
+              <dd>Maks. {formatCount(config.topN)} rute</dd>
+            </div>
+            <div>
+              <dt>Minimum rute (AQ-01)</dt>
+              <dd>{formatCount(config.minRoute)} kedatangan valid</dd>
+            </div>
+            <div>
+              <dt>Minimum blok (AQ-02)</dt>
+              <dd>{formatCount(config.minTime)} kedatangan valid</dd>
+            </div>
+            <div>
+              <dt>Definisi terlambat</dt>
+              <dd>Kedatangan ≥15 menit</dd>
+            </div>
+          </dl>
+
           <section>
-            <h3>Data yang digunakan</h3>
-            <p>Data ketepatan waktu penerbangan domestik AS dari BTS (<i>Reporting Carrier On-Time Performance</i>), periode {period}. Penerbangan dikelompokkan menurut maskapai yang melaporkannya, bukan maskapai yang menjual tiket. Rute pergi dan balik dihitung terpisah. Jam keberangkatan mengikuti jadwal setempat di bandara asal.</p>
-            <p>Dashboard menggunakan {formatCount(manifest.runtimeRows)} baris ringkasan bulanan dari {formatCount(manifest.sourceRows)} baris data harian, dikelompokkan menurut maskapai, rute, dan rentang waktu keberangkatan.</p>
+            <h3>Sumber &amp; Cakupan Data</h3>
+            <p>
+              Data ketepatan waktu penerbangan domestik AS bersumber dari Bureau of Transportation Statistics (BTS), U.S. Department of Transportation (<i>Reporting Carrier On-Time Performance</i>), periode {period}. Penerbangan dikelompokkan berdasarkan maskapai pelapor (<i>reporting carrier</i>), rute berarah dihitung terpisah, dan waktu keberangkatan mengikuti jadwal lokal bandara asal.
+            </p>
+            <p>
+              Dashboard memuat {formatCount(manifest.runtimeRows)} baris agregasi bulanan yang direkonsiliasi dari {formatCount(manifest.sourceRows)} baris agregasi harian menurut maskapai, rute, dan blok waktu keberangkatan.
+            </p>
             <ul className="source-links">
-              <li><a href={BTS_URL}>BTS TranStats</a></li>
-              {archive && <li><a href={archive}>Unduh data sumber</a></li>}
-              <li><a href={COLAB_URL}>Buka analisis di Colab</a></li>
+              <li>
+                <a href={BTS_URL} target="_blank" rel="noopener noreferrer">
+                  BTS TranStats <ExternalLink size={13} aria-hidden="true" />
+                </a>
+              </li>
+              {archive && (
+                <li>
+                  <a href={archive} target="_blank" rel="noopener noreferrer">
+                    Data sumber ekspor <ExternalLink size={13} aria-hidden="true" />
+                  </a>
+                </li>
+              )}
+              <li>
+                <a href={COLAB_URL} target="_blank" rel="noopener noreferrer">
+                  Notebook analisis Colab <ExternalLink size={13} aria-hidden="true" />
+                </a>
+              </li>
             </ul>
           </section>
+
           <section>
-            <h3>Cara menghitung keterlambatan</h3>
-            <p>Kedatangan dianggap valid jika penerbangan tidak batal atau dialihkan dan data keterlambatan saat tiba bisa dipakai. Data ringkasan tidak menyimpan jumlah pembatalan dan pengalihan secara terpisah.</p>
-            <p>Penerbangan dihitung terlambat jika tiba minimal 15 menit setelah jadwal. <strong>Persentase terlambat</strong> = jumlah penerbangan terlambat ÷ jumlah kedatangan valid × 100%. <strong>Total durasi</strong> menjumlahkan semua menit keterlambatan penerbangan yang terlambat. <strong>Rata-rata</strong> membagi total durasi itu dengan jumlah penerbangan yang terlambat.</p>
+            <h3>Definisi Metrik &amp; Penyebut</h3>
+            <p>
+              <strong>Kedatangan valid</strong> adalah penerbangan yang tidak dibatalkan atau dialihkan serta memiliki data keterlambatan kedatangan yang valid. Data agregat runtime tidak memisahkan jumlah pembatalan dan pengalihan secara terpisah.
+            </p>
+            <p>
+              Penerbangan dikategorikan <strong>terlambat</strong> jika tiba minimal 15 menit setelah jadwal.{' '}
+              <strong>Tingkat keterlambatan</strong> = penerbangan terlambat ÷ kedatangan valid × 100%.{' '}
+              Pada mode semua maskapai, <strong>distribusi status penerbangan</strong> menggunakan seluruh record penerbangan sebagai penyebut sehingga persentase penerbangan terlambat terhadap total record berbeda dari tingkat keterlambatan terhadap kedatangan valid.{' '}
+              <strong>Total durasi keterlambatan</strong> menjumlahkan seluruh menit keterlambatan pada penerbangan terlambat, dan <strong>rata-rata keterlambatan</strong> membaginya dengan jumlah penerbangan terlambat.
+            </p>
           </section>
+
           <section>
-            <h3>Cara menentukan prioritas</h3>
-            <p>Dashboard menampilkan hingga {formatCount(config.topN)} rute teratas. Tiap rute harus punya minimal {formatCount(config.minRoute)} kedatangan valid, dan tiap rentang waktu minimal {formatCount(config.minTime)} agar bisa dipilih.</p>
-            <p>Prioritas ditentukan dari persentase keterlambatan sebelum pembulatan. Jika sama, dahulukan yang punya lebih banyak kedatangan valid. Jika masih sama, gunakan urutan nama rute atau waktu keberangkatan. Mengganti ukuran yang tampil di grafik tidak mengubah prioritas. Batas minimum ini ditetapkan untuk proyek dan bukan jaminan statistik.</p>
+            <h3>Aturan Kelayakan &amp; Prioritas</h3>
+            <p>
+              Analisis menampilkan hingga {formatCount(config.topN)} rute teratas dengan minimum {formatCount(config.minRoute)} kedatangan valid per rute, serta mengevaluasi empat blok keberangkatan enam jam dengan minimum {formatCount(config.minTime)} kedatangan valid untuk kandidat prioritas.
+            </p>
+            <p>
+              Prioritas selalu ditentukan berdasarkan tingkat keterlambatan tertinggi sebelum pembulatan. Apabila seri, sistem mendahulukan volume kedatangan valid yang lebih besar, kemudian urutan nama rute atau urutan kronologis blok waktu. Mengganti metrik tampilan grafik AQ-02 tidak mengubah blok prioritas. Batas minimum merupakan kebijakan eksplorasi proyek dan bukan standar resmi BTS atau jaminan signifikansi statistik.
+            </p>
           </section>
+
           <section>
-            <h3>Cara membaca grafik penyebab</h3>
-            <p>Kontribusi tiap penyebab dihitung dari menit pada kategori itu dibagi total menit dari catatan penyebab yang valid. Cakupan menunjukkan berapa banyak penerbangan terlambat yang memiliki catatan penyebab valid. Angka nol berarti hasil pengukuran memang nol; tanda (—) berarti data tidak tersedia atau persentase tidak bisa dihitung.</p>
-            <p>Dashboard ini merangkum data historis, bukan meramal keterlambatan. Kategori yang dilaporkan bisa jadi petunjuk awal, tetapi tidak membuktikan penyebab utama atau menjamin bahwa perubahan jadwal akan mengurangi keterlambatan.</p>
+            <h3>Kontribusi Penyebab &amp; Batasan Interpretasi</h3>
+            <p>
+              <strong>Kontribusi penyebab</strong> dihitung dari menit pada masing-masing kategori dibagi total menit dari catatan penyebab valid. <strong>Cakupan data penyebab</strong> menunjukkan proporsi penerbangan terlambat yang memiliki catatan penyebab valid. Nilai <strong>0</strong> (atau <strong>0,00%</strong>) menyatakan hasil pengukuran nol yang valid, sedangkan simbol <strong>—</strong> menyatakan data tidak tersedia atau penyebut nol.
+            </p>
+            <p>
+              Dataset ini merupakan potret historis satu bulan (bukan layanan real-time dan bukan peramalan). Kategori penyebab tercatat serta rekomendasi tindak lanjut merupakan petunjuk awal evaluasi operasional, bukan pembuktian kausalitas atau estimasi kerugian finansial.
+            </p>
           </section>
         </div>
       </dialog>

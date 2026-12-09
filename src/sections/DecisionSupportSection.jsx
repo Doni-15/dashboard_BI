@@ -1,43 +1,120 @@
+import EmptyState from '../components/ui/EmptyState.jsx'
 import SectionHeader from '../components/ui/SectionHeader.jsx'
-import { getCauseLabel } from '../utils/causeLabels.js'
+import { getCauseDisplayLabel } from '../components/ui/displayLabels.js'
 import { formatMinutes, formatPercent } from '../utils/formatters.js'
 
-export default function DecisionSupportSection({ insight, selectedRoute, selectedBlock }) {
+function getSectionHeading(status) {
+  if (status === 'priority') return 'Prioritas investigasi'
+  if (status === 'selected') return 'Panduan investigasi terpilih'
+  return 'Status evaluasi operasional'
+}
+
+function getSectionDescription(status) {
+  if (status === 'priority') {
+    return 'Rute dan blok waktu aktif sama-sama merupakan prioritas tertinggi menurut tingkat keterlambatan.'
+  }
+  if (status === 'selected') {
+    return 'Ringkasan temuan berdasarkan kombinasi rute dan blok waktu yang dipilih secara manual.'
+  }
+  return 'Ringkasan ketersediaan evaluasi berdasarkan konteks aktif.'
+}
+
+export default function DecisionSupportSection({ insight, selectedRoute, selectedBlock, causeAnalysis }) {
   if (!insight) return null
 
   const isPriority = insight.status === 'priority'
-  const recommendations = insight.recommendations
+  const dominantCauses = insight.dominantCauses ?? []
+  const recommendations = insight.recommendations ?? []
+  const isTied = dominantCauses.length > 1
+  const totalCauseMinutes =
+    causeAnalysis?.hasCauseData && Number.isFinite(causeAnalysis.totalCauseMinutes)
+      ? causeAnalysis.totalCauseMinutes
+      : null
 
   return (
-    <section className="analysis-panel investigation-panel" aria-labelledby="decision-support-heading">
+    <section className="analysis-panel decision-panel" aria-labelledby="decision-support-heading">
       <SectionHeader
         id="decision-support-heading"
-        title="Saran pemeriksaan"
-        description={isPriority ? 'Rute dan rentang waktu ini sama-sama berada di peringkat pertama berdasarkan persentase keterlambatan.' : 'Ringkasan untuk rute dan waktu keberangkatan yang dipilih.'}
+        code="Decision Support"
+        title={getSectionHeading(insight.status)}
+        description={getSectionDescription(insight.status)}
       />
-      <div aria-live="polite">
+
+      <div className="decision-panel" aria-live="polite">
         {selectedRoute && (
           <dl className="investigation-context">
-            <div><dt>{insight.isPriorityRoute ? 'Rute prioritas' : 'Rute pilihan'}</dt><dd>{selectedRoute.route} · {formatPercent(selectedRoute.delayRate)}</dd></div>
-            {selectedBlock && <div><dt>{insight.isPriorityBlock ? 'Waktu prioritas' : 'Waktu pilihan'}</dt><dd>{selectedBlock.block} · {formatPercent(selectedBlock.delayRate)}</dd></div>}
+            <div>
+              <dt>{insight.isPriorityRoute ? 'Rute prioritas' : 'Rute dipilih'}</dt>
+              <dd>
+                <span>{selectedRoute.route}</span>
+                <span className="context-rate" data-priority={insight.isPriorityRoute || undefined}>
+                  {formatPercent(selectedRoute.delayRate)}
+                </span>
+              </dd>
+            </div>
+            {selectedBlock && (
+              <div>
+                <dt>{insight.isPriorityBlock ? 'Blok prioritas' : 'Blok dipilih'}</dt>
+                <dd>
+                  <span>{selectedBlock.block}</span>
+                  <span className="context-rate" data-priority={insight.isPriorityBlock || undefined}>
+                    {formatPercent(selectedBlock.delayRate)}
+                  </span>
+                </dd>
+              </div>
+            )}
           </dl>
         )}
-        {recommendations.length > 0 ? (
-          <div className="investigation-action">
-            <h3>Yang bisa diperiksa</h3>
-            <ul>
-              {insight.dominantCauses.map(cause => (
-                <li key={cause.key}>
-                  <strong>{getCauseLabel(cause)}</strong> · {formatPercent(cause.contribution)} ({formatMinutes(cause.minutes)})
-                  <p>{recommendations.find(item => item.key === cause.key)?.text}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : <p className="panel-description">{insight.message}</p>}
-        {insight.coverageNote && <p className="panel-note">{insight.coverageNote}</p>}
+
+        {dominantCauses.length > 0 && recommendations.length > 0 ? (
+          <>
+            <div className="decision-finding">
+              <p className="decision-eyebrow">
+                {isTied ? `Temuan dominan seri (${dominantCauses.length} kategori)` : 'Temuan dominan'}
+              </p>
+              <ul className="finding-list">
+                {dominantCauses.map(cause => (
+                  <li key={cause.key} className="finding-item">
+                    <div className="finding-stat">
+                      <span className="finding-percent">{formatPercent(cause.contribution)}</span>
+                      <span className="finding-name">{getCauseDisplayLabel(cause)}</span>
+                    </div>
+                    <p className="finding-minutes">
+                      {totalCauseMinutes !== null
+                        ? `${formatMinutes(cause.minutes)} dari ${formatMinutes(totalCauseMinutes)} keterlambatan tercatat.`
+                        : `${formatMinutes(cause.minutes)} keterlambatan tercatat.`}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="investigation-action" data-priority={isPriority || undefined}>
+              <h3>Rekomendasi tindak lanjut</h3>
+              <ul>
+                {dominantCauses.map(cause => {
+                  const guidance = recommendations.find(item => item.key === cause.key)?.text
+                  if (!guidance) return null
+                  return (
+                    <li key={cause.key}>
+                      {isTied && <span className="rec-cause-title">{getCauseDisplayLabel(cause)}</span>}
+                      <p>{guidance}</p>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          </>
+        ) : (
+          <EmptyState message={insight.message} />
+        )}
+
+        {insight.coverageNote && <p className="coverage-notice">{insight.coverageNote}</p>}
       </div>
-      <p className="panel-note">Penyebab yang tercatat bisa jadi petunjuk awal, tetapi tidak membuktikan penyebab utama.</p>
+
+      <p className="panel-note">
+        Arah investigasi berbasis data historis; kategori penyebab tercatat merupakan indikasi awal dan tidak membuktikan kausalitas.
+      </p>
     </section>
   )
 }
